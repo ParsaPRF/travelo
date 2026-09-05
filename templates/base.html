@@ -1,0 +1,210 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <title>{% block title %}Travelo - Travel & Tourism{% endblock %}</title>
+    <meta name="description" content="">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="shortcut icon" type="image/x-icon" href="{% static 'img/favicon.png' %}">
+
+    <link rel="stylesheet" href="{% static 'css/fontawesome-all.min.css' %}" fetchpriority="high">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}" fetchpriority="high">
+
+    <link rel="stylesheet" href="{% static 'css/swiper-bundle.min.css' %}" media="print" onload="this.media='all'">
+    <link rel="stylesheet" href="{% static 'css/glightbox.min.css' %}" media="print" onload="this.media='all'">
+    <link rel="stylesheet" href="{% static 'css/aos.css' %}" media="print" onload="this.media='all'">
+    <noscript>
+        <link rel="stylesheet" href="{% static 'css/swiper-bundle.min.css' %}">
+        <link rel="stylesheet" href="{% static 'css/glightbox.min.css' %}">
+        <link rel="stylesheet" href="{% static 'css/aos.css' %}">
+    </noscript>
+    {% block extra_css %}{% endblock %}
+</head>
+
+<body>
+    <!-- header-start -->
+    <header>
+        <div class="header-area">
+            <div id="sticky-header" class="main-header-area">
+                <div class="container-fluid">
+                    <div class="header_bottom_border">
+                        <div class="row align-items-center">
+                            <div class="col-xl-2 col-lg-2">
+                                <div class="logo">
+                                    <a href="{% url 'website:index' %}">
+                                        <img src="{% static 'img/logo.png' %}" alt="" fetchpriority="high">
+                                    </a>
+                                </div>
+                            </div>
+                            <div class="col-xl-6 col-lg-6">
+                                <div class="main-menu d-none d-lg-block">
+                                    <nav>
+                                        <ul id="navigation">
+                                            <li><a class="{% if request.resolver_match.url_name == 'index' %}active{% endif %}" href="{% url 'website:index' %}">home</a></li>
+                                            <li><a class="{% if request.resolver_match.url_name == 'about' %}active{% endif %}" href="{% url 'website:about' %}">About</a></li>
+                                            <li><a class="{% if request.resolver_match.app_name == 'blog' %}active{% endif %}" href="{% url 'blog:index' %}">blog</a></li>
+                                            <li><a class="{% if request.resolver_match.url_name == 'contact' %}active{% endif %}" href="{% url 'website:contact' %}">Contact</a></li>
+                                            {% if request.user.is_authenticated %}
+                                            <li><a href="#">{{ request.user.username }} <i class="fa-solid fa-angle-down"></i></a>
+                                                <ul class="submenu">
+                                                    <li><a href="{% url 'accounts:logout' %}">Logout</a></li>
+                                                </ul>
+                                            </li>
+                                            {% else %}
+                                            <li><a href="#">Account <i class="fa-solid fa-angle-down"></i></a>
+                                                <ul class="submenu">
+                                                    <li><a href="{% url 'accounts:login' %}">Login</a></li>
+                                                    <li><a href="{% url 'accounts:signup' %}">Signup</a></li>
+                                                </ul>
+                                            </li>
+                                            {% endif %}
+                                        </ul>
+                                    </nav>
+                                </div>
+                            </div>
+                            <div class="col-xl-4 col-lg-4 d-none d-lg-block">
+                                <div class="social_wrap d-flex align-items-center justify-content-end">
+                                    <div class="social_links d-none d-xl-block">
+                                        <ul>
+                                            <li><a href="#"><i class="fa-brands fa-instagram"></i></a></li>
+                                            <li><a href="#"><i class="fa-brands fa-linkedin"></i></a></li>
+                                            <li><a href="#"><i class="fa-brands fa-facebook"></i></a></li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="seach_icon">
+                                <a data-bs-toggle="modal" data-bs-target="#exampleModalCenter" href="#">
+                                    <i class="fa-solid fa-magnifying-glass"></i>
+                                </a>
+                            </div>
+                            <div class="col-12">
+                                <div class="mobile_menu d-block d-lg-none"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+    <!-- header-end -->
+
+    {% block content %}{% endblock %}
+
+    <!-- footer -->
+    <footer class="footer">
+        <div class="footer_top">
+            <div class="container">
+                <div class="row">
+                    <div class="col-xl-4 col-md-6 col-lg-4">
+                        <div class="footer_widget">
+                            <div class="footer_logo">
+                                <a href="{% url 'website:index' %}">
+                                    <img src="{% static 'img/footer_logo.png' %}" alt="" loading="lazy">
+                                </a>
+                            </div>
+                            <p>5th flora, 700/D kings road, green <br> lane New York-1782 <br>
+                                <a href="#">+10 367 826 2567</a> <br>
+                                <a href="#">contact@travelo.com</a>
+                            </p>
+                            <div class="socail_links">
+                                <ul>
+                                    <li><a href="#"><i class="fa-brands fa-facebook-f"></i></a></li>
+                                    <li><a href="#"><i class="fa-brands fa-x-twitter"></i></a></li>
+                                    <li><a href="#"><i class="fa-brands fa-instagram"></i></a></li>
+                                    <li><a href="#"><i class="fa-brands fa-pinterest"></i></a></li>
+                                    <li><a href="#"><i class="fa-brands fa-youtube"></i></a></li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-xl-2 col-md-6 col-lg-2">
+                        <div class="footer_widget">
+                            <h3 class="footer_title">Company</h3>
+                            <ul class="links">
+                                <li><a href="{% url 'website:about' %}">About</a></li>
+                                <li><a href="{% url 'website:contact' %}">Contact</a></li>
+                                <li><a href="{% url 'blog:index' %}">Blog</a></li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="col-xl-3 col-md-6 col-lg-3">
+                        <div class="footer_widget">
+                            <h3 class="footer_title">Popular destination</h3>
+                            <ul class="links double_links">
+                                <li><a href="#">Indonesia</a></li>
+                                <li><a href="#">America</a></li>
+                                <li><a href="#">India</a></li>
+                                <li><a href="#">Switzerland</a></li>
+                                <li><a href="#">Italy</a></li>
+                                <li><a href="#">Canada</a></li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="col-xl-3 col-md-6 col-lg-3">
+                        <div class="footer_widget">
+                            <h3 class="footer_title">Instagram</h3>
+                            <div class="instagram_feed">
+                                <div class="single_insta"><a href="#"><img src="{% static 'img/instagram/1.png' %}" alt="" loading="lazy"></a></div>
+                                <div class="single_insta"><a href="#"><img src="{% static 'img/instagram/2.png' %}" alt="" loading="lazy"></a></div>
+                                <div class="single_insta"><a href="#"><img src="{% static 'img/instagram/3.png' %}" alt="" loading="lazy"></a></div>
+                                <div class="single_insta"><a href="#"><img src="{% static 'img/instagram/4.png' %}" alt="" loading="lazy"></a></div>
+                                <div class="single_insta"><a href="#"><img src="{% static 'img/instagram/5.png' %}" alt="" loading="lazy"></a></div>
+                                <div class="single_insta"><a href="#"><img src="{% static 'img/instagram/6.png' %}" alt="" loading="lazy"></a></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="copy-right_text">
+            <div class="container">
+                <div class="footer_border"></div>
+                <div class="row">
+                    <div class="col-xl-12">
+                        <p class="copy_right text-center">
+                            Copyright &copy;2026 All rights reserved | This template is made with <i class="fa-regular fa-heart" aria-hidden="true"></i> by <a href="https://colorlib.com" target="_blank">Colorlib</a>
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Modal -->
+    <div class="modal fade custom_search_pop" id="exampleModalCenter" tabindex="-1" role="dialog" aria-labelledby="exampleModalCenterTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered" role="document">
+            <div class="modal-content">
+                <div class="serch_form">
+                    <input type="text" placeholder="Search">
+                    <button type="submit">search</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="{% static 'js/bootstrap.bundle.min.js' %}"></script>
+    <script src="{% static 'js/swiper-bundle.min.js' %}"></script>
+    <script src="{% static 'js/glightbox.min.js' %}"></script>
+    <script src="{% static 'js/isotope.pkgd.min.js' %}"></script>
+    <script src="{% static 'js/imagesloaded.pkgd.min.js' %}"></script>
+    <script src="{% static 'js/aos.js' %}"></script>
+    <script src="{% static 'js/main.js' %}"></script>
+
+    {% if messages %}
+    <div class="container" style="position: fixed; bottom: 20px; right: 20px; z-index: 9999; width: auto; max-width: 400px;">
+        {% for message in messages %}
+        <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    {% block extra_js %}{% endblock %}
+</body>
+
+</html>

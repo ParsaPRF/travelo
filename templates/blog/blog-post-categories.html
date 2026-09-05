@@ -1,0 +1,5 @@
+<ul>
+    {% for cat, count in categories.items %}
+    <li><a href="{% url 'blog:category' cat_name=cat.name %}">{{ cat.name }} <span>({{ count }})</span></a></li>
+    {% endfor %}
+</ul>
