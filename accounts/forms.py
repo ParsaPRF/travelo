@@ -37,17 +37,23 @@ class EmailOrUsernameAuthenticationForm(forms.Form):
 
 
 class ForgotPasswordForm(forms.Form):
-    username = forms.CharField(
-        max_length=150,
-        widget=forms.TextInput(attrs={
-            "class": "form-control",
-            "placeholder": "Username"
-        })
-    )
     email = forms.EmailField(
         widget=forms.EmailInput(attrs={
             "class": "form-control",
-            "placeholder": "Email"
+            "placeholder": "Enter your email"
+        })
+    )
+
+
+class VerifyCodeForm(forms.Form):
+    code = forms.CharField(
+        max_length=6,
+        widget=forms.TextInput(attrs={
+            "class": "form-control",
+            "placeholder": "Enter 6-digit code",
+            "maxlength": "6",
+            "pattern": "[0-9]{6}",
+            "inputmode": "numeric"
         })
     )
     new_password = forms.CharField(

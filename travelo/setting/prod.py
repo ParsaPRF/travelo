@@ -21,3 +21,6 @@ STATICFILES_DIRS = [
 ]
 
 CSRF_COOKIE_SECURE = True
+
+# Email Configuration
+EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
