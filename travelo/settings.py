@@ -18,9 +18,13 @@ INSTALLED_APPS = [
     'django.contrib.humanize',
     'django.contrib.sites',
     'django.contrib.sitemaps',
+    'multi_captcha_admin',
+    'captcha',
     'django_summernote',
     'taggit',
     'django_extensions',
+    'robots',
+    'debug_toolbar',
     'website.apps.WebsiteConfig',
     'blog',
     'accounts',
@@ -57,6 +61,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'debug_toolbar.middleware.DebugToolbarMiddleware',
 ]
 
 ROOT_URLCONF = 'travelo.urls'
@@ -105,3 +110,12 @@ MESSAGE_TAGS = {
 LOGIN_URL = '/accounts/login/'
 LOGIN_REDIRECT_URL = '/'
 LOGOUT_REDIRECT_URL = '/'
+
+INTERNAL_IPS = ['127.0.0.1']
+
+ROBOTS_USE_HOST = True
+ROBOTS_USE_SITEMAP = True
+
+MULTI_CAPTCHA_ADMIN = {
+    'ENGINE': 'simple-captcha',
+}
