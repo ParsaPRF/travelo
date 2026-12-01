@@ -104,11 +104,6 @@
                 <div class="single_widget mb-30">
                     <h3 class="footer_title">Categories</h3>
                     {% postcategories %}
-                    <ul>
-                        {% for cat, count in categories.items %}
-                        <li><a href="{% url 'blog:category' cat_name=cat.name %}">{{ cat.name }} <span>({{ count }})</span></a></li>
-                        {% endfor %}
-                    </ul>
                 </div>
 
                 <!-- Recent Posts -->

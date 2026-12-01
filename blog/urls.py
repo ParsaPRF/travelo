@@ -1,15 +1,16 @@
 from django.urls import path
-from blog.views import *
+
+from blog import views
 from blog.feeds import LatestEntriesFeed
 
 app_name = 'blog'
 
 urlpatterns = [
-    path('', blog_view, name='index'),
-    path('<int:pid>', blog_single, name='single'),
-    path('category/<str:cat_name>', blog_view, name='category'),
-    path('tag/<str:tag_name>', blog_view, name='tag'),
-    path('author/<str:author_username>', blog_view, name='author'),
-    path('search/', blog_search, name='search'),
-    path("rss/feed/", LatestEntriesFeed()),
+    path('', views.blog_view, name='index'),
+    path('search/', views.blog_search, name='search'),
+    path('category/<str:cat_name>/', views.blog_view, name='category'),
+    path('tag/<str:tag_name>/', views.blog_view, name='tag'),
+    path('author/<str:author_username>/', views.blog_view, name='author'),
+    path('<int:pid>/', views.blog_single, name='single'),
+    path('rss/feed/', LatestEntriesFeed(), name='feed'),
 ]

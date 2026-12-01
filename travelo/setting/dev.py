@@ -1,32 +1,21 @@
-from travelo.settings import *
-
-SECRET_KEY = 'django-insecure-travelo-dev-key-change-in-production'
+"""Local development settings: `python manage.py runserver` uses these."""
+from travelo.settings import *  # noqa: F401,F403
+from travelo.settings import INSTALLED_APPS, MIDDLEWARE
 
 DEBUG = True
 
-ALLOWED_HOSTS = ['*']
+# fine to keep the fallback here, prod.py refuses to start without a real key
+SECRET_KEY = 'django-insecure-local-only-do-not-deploy'
 
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
-    }
-}
+ALLOWED_HOSTS = ['127.0.0.1', 'localhost', 'testserver']
 
-STATIC_ROOT = BASE_DIR / 'static'
-MEDIA_ROOT = BASE_DIR / 'media'
+# django-debug-toolbar only belongs on a laptop
+INSTALLED_APPS = INSTALLED_APPS + ['debug_toolbar']
+MIDDLEWARE = ['debug_toolbar.middleware.DebugToolbarMiddleware'] + MIDDLEWARE
+INTERNAL_IPS = ['127.0.0.1']
 
-STATICFILES_DIRS = [
-    BASE_DIR / "statics",
-]
+# cookies are sent over plain http locally
+SESSION_COOKIE_SECURE = False
+CSRF_COOKIE_SECURE = False
 
 X_FRAME_OPTIONS = 'SAMEORIGIN'
-
-# Email Configuration
-EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
-EMAIL_HOST = 'smtp.gmail.com'
-EMAIL_PORT = 465
-EMAIL_USE_SSL = True
-EMAIL_HOST_USER = 'parsatf98@gmail.com'
-EMAIL_HOST_PASSWORD = 'zvuy lkxa olqx advw'
-DEFAULT_FROM_EMAIL = 'Travelo <parsatf98@gmail.com>'

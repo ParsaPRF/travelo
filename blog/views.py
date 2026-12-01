@@ -1,93 +1,124 @@
-from django.shortcuts import render, get_object_or_404, redirect
-from django.utils import timezone
-from blog.models import Post, Comment
-from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
-from blog.forms import CommentForm
 from django.contrib import messages
-from django.urls import reverse
-from django.http import HttpResponseRedirect
+from django.core.paginator import Paginator
+from django.db.models import F
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
+
+from blog.forms import CommentForm
+from blog.models import Comment, Post
 
 
 def excerpt(text, word_limit=20):
-    try:
-        words = text.split()
-        if len(words) > word_limit:
-            return ' '.join(words[:word_limit]) + ' ...'
-        return text
-    except Exception:
-        return text
+    # short text for the cards in the list page
+    words = text.split()
+    if len(words) > word_limit:
+        return ' '.join(words[:word_limit]) + ' ...'
+    return text
+
+
+def published_posts():
+    # status=True alone is not enough, a post also needs a publish date
+    return Post.objects.filter(status=True, published_date__lte=timezone.now())
 
 
 def blog_view(request, **kwargs):
-    posts = Post.objects.filter(status=1, published_date__lte=timezone.now())
-    if kwargs.get('cat_name') is not None:
-        posts = posts.filter(category__name=kwargs['cat_name'])
-    if kwargs.get('author_username') is not None:
-        posts = posts.filter(author__username=kwargs['author_username'])
+    posts = published_posts()
+
+    cat_name = kwargs.get('cat_name')
+    if cat_name is not None:
+        posts = posts.filter(category__name=cat_name)
+
+    author_username = kwargs.get('author_username')
+    if author_username is not None:
+        posts = posts.filter(author__username=author_username)
+
+    tag_name = kwargs.get('tag_name')
+    if tag_name is not None:
+        posts = posts.filter(tags__name__in=[tag_name])
+
+    # distinct() because filtering on a many-to-many returns the post twice
+    posts = posts.distinct()
+
     for post in posts:
         post.excerpt_text = excerpt(post.content, 30)
-    if kwargs.get('tag_name') is not None:
-        posts = posts.filter(tags__name__in=[kwargs['tag_name']])
-    posts = Paginator(posts, 3)
-    try:
-        page_number = request.GET.get('page')
-        posts = posts.get_page(page_number)
-    except PageNotAnInteger:
-        posts = posts.get_page(1)
-    except EmptyPage:
-        posts = posts.get_page(1)
-    context = {'posts': posts}
+
+    paginator = Paginator(posts, 3)
+    page_obj = paginator.get_page(request.GET.get('page'))
+
+    context = {
+        'posts': page_obj,
+        'cat_name': cat_name,
+        'author_username': author_username,
+        'tag_name': tag_name,
+    }
     return render(request, 'blog/blog-home.html', context)
 
 
 def blog_single(request, pid):
+    post = get_object_or_404(published_posts(), pk=pid)
+
+    if post.login_require and not request.user.is_authenticated:
+        return redirect('accounts:login')
+
     if request.method == 'POST':
-        form = CommentForm(request.POST)
+        form = CommentForm(request.POST, post=post)
         if form.is_valid():
             comment = form.save(commit=False)
-            if not comment.name or comment.name.strip() == "":
-                comment.name = "unknown"
-            if not comment.subject or comment.subject.strip() == "":
-                comment.subject = None
+            # the post comes from the url, not from a hidden field the visitor
+            # could change
+            comment.post = post
+            if not comment.name or not comment.name.strip():
+                comment.name = 'unknown'
             comment.save()
-            messages.add_message(request, messages.SUCCESS, "your ticket submitted successfully")
-        else:
-            messages.add_message(request, messages.ERROR, "your ticket didn't submit")
+            messages.success(request, 'Your comment was submitted and waits for approval.')
+            return redirect(post.get_absolute_url())
+        messages.error(request, 'Your comment was not submitted, please check the form.')
     else:
-        form = CommentForm()
+        form = CommentForm(post=post)
 
-    posts = Post.objects.filter(status=1, published_date__lte=timezone.now())
-    post = get_object_or_404(posts, pk=pid)
-    if not post.login_require:
-        comments = Comment.objects.filter(post=post.id, approved=True)
-        post.counted_views += 1
-        post.save()
-        prev_post = posts.filter(created_date__lt=post.created_date).order_by('-created_date').first()
-        next_post = posts.filter(created_date__gt=post.created_date).order_by('created_date').first()
-        form = CommentForm()
-        context = {
-            'post': post,
-            'prev_post': prev_post,
-            'next_post': next_post,
-            'comments': comments,
-            'form': form,
-        }
-        return render(request, 'blog/blog-single.html', context)
-    else:
-        return HttpResponseRedirect(reverse('accounts:login'))
+    # count a view once per session so a refresh does not inflate the counter
+    counted = request.session.get('counted_posts', [])
+    if post.id not in counted:
+        Post.objects.filter(pk=post.pk).update(counted_views=F('counted_views') + 1)
+        counted.append(post.id)
+        request.session['counted_posts'] = counted
+
+    comments = Comment.objects.filter(post=post, approved=True)
+
+    prev_post = published_posts().filter(
+        created_date__lt=post.created_date
+    ).order_by('-created_date').first()
+    next_post = published_posts().filter(
+        created_date__gt=post.created_date
+    ).order_by('created_date').first()
+
+    context = {
+        'post': post,
+        'prev_post': prev_post,
+        'next_post': next_post,
+        'comments': comments,
+        'form': form,
+    }
+    return render(request, 'blog/blog-single.html', context)
 
 
 def blog_category(request, cat_name):
-    posts = Post.objects.filter(status=1)
-    posts = posts.filter(category__name=cat_name)
-    context = {'posts': posts}
-    return render(request, 'blog/blog-home.html', context)
+    return blog_view(request, cat_name=cat_name)
 
 
 def blog_search(request):
-    posts = Post.objects.filter(status=1, published_date__lte=timezone.now())
-    if request.method == 'GET':
-        if s := request.GET.get('s'):
-            posts = posts.filter(content__contains=s)
-    context = {'posts': posts}
+    query = request.GET.get('s', '').strip()
+    posts = published_posts()
+    if query:
+        # searching the title as well, content only was a bit useless
+        posts = posts.filter(title__icontains=query) | posts.filter(content__icontains=query)
+    posts = posts.distinct()
+
+    for post in posts:
+        post.excerpt_text = excerpt(post.content, 30)
+
+    paginator = Paginator(posts, 3)
+    page_obj = paginator.get_page(request.GET.get('page'))
+
+    context = {'posts': page_obj, 'query': query}
     return render(request, 'blog/blog-home.html', context)

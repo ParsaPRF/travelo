@@ -1,17 +1,19 @@
 from django.contrib.sitemaps import Sitemap
-from blog.models import Post
 from django.urls import reverse
+from django.utils import timezone
+
+from blog.models import Post
 
 
 class BlogSitemap(Sitemap):
-    changefreq = "weekly"
+    changefreq = 'weekly'
     priority = 0.5
 
     def items(self):
-        return Post.objects.filter(status=True)
+        return Post.objects.filter(status=True, published_date__lte=timezone.now())
 
     def lastmod(self, obj):
-        return obj.published_date
+        return obj.published_date or obj.updated_date
 
     def location(self, item):
         return reverse('blog:single', kwargs={'pid': item.id})

@@ -1,11 +1,12 @@
 from django.urls import path
-from website.views import *
+
+from website import views
 
 app_name = 'website'
 
 urlpatterns = [
-    path('', index_view, name='index'),
-    path('about', about_view, name='about'),
-    path('contact', contact_view, name='contact'),
-    path('newsletter', newsletter_view, name='newsletter'),
+    path('', views.index_view, name='index'),
+    path('about/', views.about_view, name='about'),
+    path('contact/', views.contact_view, name='contact'),
+    path('newsletter/', views.newsletter_view, name='newsletter'),
 ]
