@@ -1,0 +1,29 @@
+# /etc/systemd/system/travelo.service
+#
+# gunicorn behind nginx, see the VPS section of DEPLOY.md. The app reads its own
+# .env through travelo/settings.py (BASE_DIR is derived from the settings file),
+# so no EnvironmentFile is needed here. Replace /srv/travelo if you put the code
+# somewhere else.
+[Unit]
+Description=travelo (Django) via gunicorn
+After=network.target
+
+[Service]
+User=travelo
+Group=www-data
+WorkingDirectory=/srv/travelo
+# /run/travelo is created and owned by User:Group, that is where the socket goes
+RuntimeDirectory=travelo
+RuntimeDirectoryMode=0750
+ExecStart=/srv/travelo/.venv/bin/gunicorn \
+    --workers 3 \
+    --bind unix:/run/travelo/gunicorn.sock \
+    --access-logfile - \
+    --error-logfile - \
+    travelo.wsgi:application
+ExecReload=/bin/kill -s HUP $MAINPID
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

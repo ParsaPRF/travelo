@@ -13,6 +13,10 @@ Two entry points exist:
 | cPanel "Setup Python App" (Passenger) | `passenger_wsgi.py`, callable `application` |
 | gunicorn on a VPS | `travelo.wsgi:application` (see `Procfile`) |
 
+The `deploy/` folder holds the pieces for the VPS route and was checked with
+`systemd-analyze verify` and `nginx -t`: a systemd unit, an nginx server block
+and a small update script.
+
 Two things are deliberately not in git: `db.sqlite3` and `media/`. A fresh
 server gets its data from `migrate` plus, if you want the demo content,
 `manage.py seed_demo` (it copies the photos out of `statics/img/` itself).
@@ -214,18 +218,144 @@ DJANGO_SECRET_KEY=x DJANGO_ALLOWED_HOSTS=example.com \
 With a real key only the `X_FRAME_OPTIONS` and `SECURE_HSTS_PRELOAD` notes
 remain, both deliberate (`SAMEORIGIN` is there for the admin editor).
 
-## Appendix: a VPS instead
+## A VPS with a free panel
+
+cPanel is licensed per account, so on a server of your own the free panels are
+the usual choice. They cover the part of cPanel people actually use: add a
+domain, install a certificate, create a database, run cron, manage files.
+
+| Panel | Mail | Django | Notes |
+|---|---|---|---|
+| **CloudPanel** | no | Python site type, or reverse proxy | modern and light, 1 GB is enough |
+| **HestiaCP** | yes | manual (systemd + reverse proxy) | the closest thing to cPanel, give it 2 GB with mail |
+| **aaPanel** | add-on | Python project manager | simple, some features are paid |
+| **Dokploy / Coolify** | no | git push and docker | app oriented, not a hosting panel |
+
+Install from the project's own page, the one liners change:
 
 ```bash
-sudo apt install python3-venv nginx
-cd /srv && git clone https://github.com/ParsaPRF/travelo.git && cd travelo
-python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
-cp .env.example .env && chmod 600 .env   # same variables as above
-.venv/bin/python manage.py migrate
-.venv/bin/python manage.py collectstatic --noinput
-.venv/bin/gunicorn --bind 127.0.0.1:8000 --workers 3 travelo.wsgi:application
+# CloudPanel, Ubuntu 24.04
+curl -sS https://install.cloudpanel.io | sudo bash
+
+# HestiaCP, answer the questions it asks
+wget https://raw.githubusercontent.com/hestiacp/hestiacp/release/install/hst-install.sh
+sudo bash hst-install.sh
 ```
 
-Put that gunicorn line in a systemd unit, proxy nginx to `127.0.0.1:8000`, and
-let nginx serve `/static/` and `/media/` straight from disk for speed. The rest
-of the cPanel section, `.env`, migrate and collectstatic, is the same.
+Either way travelo runs the same way as in the next section: the code in
+`/srv/travelo`, gunicorn under systemd, and the panel only points its reverse
+proxy at the socket. In CloudPanel that is a "Python" or "Reverse Proxy" site
+with `http://unix:/run/travelo/gunicorn.sock` as the target. Do not install two
+panels on one server, and do not run a mail server unless the provider gives you
+a reverse DNS record, otherwise everything you send lands in spam.
+
+## A VPS without a panel (nginx + gunicorn)
+
+No license, nothing to install beyond the packages below. 1 vCPU / 1 GB is
+enough for this site, 2 GB leaves room for a second site or a real database.
+
+**1. server prep.** Ubuntu 24.04, an `A` record for the domain pointing at the
+server, and swap as cheap insurance:
+
+```bash
+sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile
+sudo mkswap /swapfile && sudo swapon /swapfile
+echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+```
+
+**2. packages, user and code:**
+
+```bash
+sudo apt update && sudo apt install -y python3-venv nginx git curl
+sudo adduser --system --group --home /srv/travelo --shell /bin/bash travelo
+sudo -u travelo git clone https://github.com/ParsaPRF/travelo.git /srv/travelo
+cd /srv/travelo
+sudo -u travelo python3 -m venv .venv
+sudo -u travelo .venv/bin/pip install -q -r requirements.txt
+```
+
+**3. .env**, same variables as the cPanel section:
+
+```bash
+sudo -u travelo cp .env.example .env
+sudo -u travelo chmod 600 .env
+sudo -u travelo nano .env
+```
+
+**4. first run:**
+
+```bash
+cd /srv/travelo
+sudo -u travelo .venv/bin/python manage.py migrate
+sudo -u travelo .venv/bin/python manage.py collectstatic --noinput
+sudo -u travelo mkdir -p media
+sudo -u travelo .venv/bin/python manage.py createsuperuser
+sudo -u travelo .venv/bin/python manage.py seed_demo   # optional demo content
+```
+
+**5. gunicorn under systemd:**
+
+```bash
+sudo install -m 644 deploy/travelo.service /etc/systemd/system/travelo.service
+sudo systemctl daemon-reload
+sudo systemctl enable --now travelo
+systemctl status travelo --no-pager
+```
+
+The socket lives in `/run/travelo/`, the unit creates that directory itself.
+
+**6. nginx:**
+
+```bash
+sudo install -m 644 deploy/nginx.conf /etc/nginx/sites-available/travelo
+sudo sed -i 's/example\.com/YOUR_DOMAIN/g' /etc/nginx/sites-available/travelo
+sudo ln -s /etc/nginx/sites-available/travelo /etc/nginx/sites-enabled/
+sudo rm -f /etc/nginx/sites-enabled/default
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+nginx serves `/static/` and `/media/` straight from disk, which is why whitenoise
+is not doing anything in this setup; it stays for the cPanel deployment.
+
+**7. https:**
+
+```bash
+sudo apt install -y certbot python3-certbot-nginx
+sudo certbot --nginx -d YOUR_DOMAIN -d www.YOUR_DOMAIN
+```
+
+**8. firewall:**
+
+```bash
+sudo ufw allow OpenSSH && sudo ufw allow 'Nginx Full' && sudo ufw enable
+```
+
+**9. updates.** `deploy/deploy.sh` pulls, installs, migrates, collects and
+restarts:
+
+```bash
+sudo install -m 755 deploy/deploy.sh /usr/local/bin/travelo-deploy
+echo 'travelo ALL=(ALL) NOPASSWD: /bin/systemctl restart travelo' \
+  | sudo tee /etc/sudoers.d/travelo
+sudo -u travelo travelo-deploy
+```
+
+**10. backups**, a nightly cron entry:
+
+```bash
+sudo -u travelo crontab -e
+```
+
+```cron
+0 3 * * * cd /srv/travelo && tar czf /srv/backups/travelo-$(date +\%F).tar.gz db.sqlite3 media .env
+```
+
+Keep a copy somewhere else as well, a backup on the same disk is not a backup.
+
+The troubleshooting table above applies here too, with three VPS specific ones:
+
+| Symptom | Cause |
+|---|---|
+| 502 from nginx | the socket is not there: `systemctl status travelo`, and check that the unit and nginx point at the same path |
+| static files 404 | the alias in `nginx.conf` does not match `STATIC_ROOT`, or `collectstatic` was never run |
+| `PermissionError` on media | the uploaded files belong to root because a command was run without `sudo -u travelo` |
