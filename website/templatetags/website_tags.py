@@ -23,7 +23,7 @@ def postcategories():
     cat_dict = {}
     for category in Category.objects.all():
         count = posts.filter(category=category).count()
-        # empty categories are left out, same as in the blog app
+        # skip categories with no posts
         if count:
             cat_dict[category] = count
     ordered = dict(sorted(cat_dict.items(), key=lambda item: (-item[1], item[0].name)))
@@ -32,7 +32,6 @@ def postcategories():
 
 @register.simple_tag
 def footer_destinations(limit=6):
-    # the footer menu used to be a hardcoded list of countries, now it shows the
-    # same categories the home page uses
+    # same categories the home page shows
     from website.views import destination_cards
     return destination_cards(limit)

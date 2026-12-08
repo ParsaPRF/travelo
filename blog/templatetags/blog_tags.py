@@ -38,7 +38,7 @@ def postcategories():
     cat_dict = {}
     for category in Category.objects.all():
         count = posts.filter(category=category).count()
-        # a category nobody wrote about yet is just noise in the sidebar
+        # skip categories with no posts
         if count:
             cat_dict[category] = count
     ordered = dict(sorted(cat_dict.items(), key=lambda item: (-item[1], item[0].name)))

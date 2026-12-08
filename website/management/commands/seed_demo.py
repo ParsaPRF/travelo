@@ -9,8 +9,7 @@ from django.utils import timezone
 from blog.models import Category, Comment, Post
 from website.models import Newsletter
 
-# the cover pictures live in the static folder and get copied into media when
-# the posts are created, that way the demo does not depend on downloads
+# cover pictures, copied from static into media when the posts are created
 PHOTO_DIR = Path(settings.STATICFILES_DIRS[0]) / 'img' / 'blog'
 
 # one post per destination, that is enough for the home page and the blog list
@@ -282,8 +281,7 @@ class Command(BaseCommand):
             self.stdout.write('post {} ready'.format(post.title))
 
     def attach_photo(self, post, filename):
-        # copy the picture into media once and point the field at it, rerunning
-        # the command should not create a second copy
+        # copy once into media, rerunning should not duplicate it
         source = PHOTO_DIR / filename
         if not source.exists():
             self.stderr.write('missing photo {}'.format(source))

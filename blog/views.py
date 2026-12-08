@@ -10,8 +10,7 @@ from blog.models import Comment, Post
 
 
 def excerpt(text, word_limit=20):
-    # short text for the cards in the list page. the editor saves rich text so
-    # the html tags have to go away first, otherwise a card shows a broken tag
+    # strip the editor html first, a card should not show half a tag
     plain = ' '.join(strip_tags(str(text).replace('<', ' <')).split())
     words = plain.split()
     if len(words) > word_limit:
@@ -20,7 +19,7 @@ def excerpt(text, word_limit=20):
 
 
 def published_posts():
-    # status=True alone is not enough, a post also needs a publish date
+    # only posts that are published and already dated
     return Post.objects.filter(status=True, published_date__lte=timezone.now())
 
 
@@ -67,8 +66,7 @@ def blog_single(request, pid):
         form = CommentForm(request.POST, post=post)
         if form.is_valid():
             comment = form.save(commit=False)
-            # the post comes from the url, not from a hidden field the visitor
-            # could change
+            # the post comes from the url, not the form
             comment.post = post
             if not comment.name or not comment.name.strip():
                 comment.name = 'unknown'
@@ -113,7 +111,7 @@ def blog_search(request):
     query = request.GET.get('s', '').strip()
     posts = published_posts()
     if query:
-        # searching the title as well, content only was a bit useless
+        # title or content
         posts = posts.filter(title__icontains=query) | posts.filter(content__icontains=query)
     posts = posts.distinct()
 

@@ -10,8 +10,7 @@ from blog.models import Category, Post
 from blog.views import excerpt
 from website.forms import ContactForm, NewsletterForm
 
-# the clip used in the "Enjoy Video" block, keep it a normal youtube link so
-# glightbox can pick it up from the .popup-video class
+# the clip behind the "Enjoy Video" block
 VIDEO_URL = 'https://www.youtube.com/watch?v=f59dDEk57i0'
 
 
@@ -28,8 +27,7 @@ def youtube_id(url):
 
 
 def destination_cards(limit=6):
-    # one card per category, ordered by the views of its posts so the section
-    # is really "popular" and not just alphabetical
+    # one card per category, most viewed first
     cards = []
     categories = (
         Category.objects

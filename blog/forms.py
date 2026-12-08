@@ -4,8 +4,7 @@ from blog.models import Comment
 
 
 class CommentForm(forms.ModelForm):
-    # the template lets people leave these two empty, the model has no blank
-    # on name so it is filled with "unknown" in clean_name
+    # both are optional in the template, name defaults to "unknown"
     name = forms.CharField(max_length=255, required=False)
     subject = forms.CharField(max_length=255, required=False)
 
@@ -14,7 +13,7 @@ class CommentForm(forms.ModelForm):
         fields = ['name', 'email', 'subject', 'message']
 
     def __init__(self, *args, **kwargs):
-        # the post is not a form field, the view takes it from the url
+        # the post comes from the view, it is not a form field
         self.post = kwargs.pop('post', None)
         super().__init__(*args, **kwargs)
 

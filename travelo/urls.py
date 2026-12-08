@@ -39,9 +39,7 @@ if settings.DEBUG:
 
     urlpatterns += debug_toolbar_urls()
 else:
-    # whitenoise handles /static/, uploaded images still need a route,
-    # otherwise every post image is a 404. A real proxy is faster but this
-    # keeps a small deployment working out of the box.
+    # whitenoise serves /static/, media needs this route once DEBUG is off
     urlpatterns += [
         re_path(
             r'^media/(?P<path>.*)$',

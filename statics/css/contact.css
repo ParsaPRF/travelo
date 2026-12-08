@@ -1,8 +1,4 @@
-/* Contact page.
-   The form used to rely on the Bootstrap defaults alone, so the fields sat
-   flush against each other, the captcha image and its input came out of the
-   widget unstyled, and the button was glued right under them. Everything here
-   is scoped to the contact page so nothing else moves. */
+/* contact page only, nothing here should leak into the other pages */
 
 .contact_form_area {
   background: #F7FAFD;
@@ -11,7 +7,7 @@
 .contact_form_area .section_title {
   margin-bottom: 45px; }
 
-/* the white panel that holds the fields */
+/* form panel */
 .contact_card {
   background: #fff;
   border: 1px solid #eef1f5;
@@ -32,8 +28,7 @@
 .contact_form .req {
   color: #FF4A52; }
 
-/* style.css sets --bs-border-color to the brand orange, which is fine for the
-   heavy blocks but too loud for a plain field, so the inputs get their own */
+/* style.css sets --bs-border-color to the brand orange, too loud for inputs */
 .contact_form .form-control {
   height: 54px;
   padding: 0 18px;
@@ -60,8 +55,7 @@
   line-height: 1.65;
   resize: vertical; }
 
-/* the captcha widget renders the image, a hidden key and a text input as
-   siblings, so it needs a row of its own to sit next to the picture */
+/* the captcha widget renders image, hidden key and input as siblings */
 .contact_form .captcha_row {
   display: flex;
   align-items: center;
@@ -81,7 +75,7 @@
   width: 190px;
   letter-spacing: 2px; }
 
-/* red border on the field that failed the server side validation */
+/* server side validation failed on this field */
 .contact_form .has_error .form-control {
   border-color: #e0363f; }
   .contact_form .has_error .form-control:focus {
@@ -132,7 +126,7 @@
     width: 100%;
     min-width: 0; } }
 
-/* the address / phone / email strip under the form */
+/* address / phone / email strip */
 .contact_info_area {
   padding-top: 90px;
   padding-bottom: 90px; }

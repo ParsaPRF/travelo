@@ -1,8 +1,6 @@
 /* small fixes on top of the vendor style.css, loaded last */
 
-/* the images that ship with the template are only 362px wide, so on a desktop
-   screen the big background blocks looked blurry. the replacements are the
-   proper sized photos in img/blog and img/banner. */
+/* bigger banner photos, the ones that ship with the template are only 362px wide */
 .slider_bg_1 {
   background-image: url(../img/banner/hero1.jpg); }
 
@@ -18,19 +16,19 @@
 .newletter_area {
   background-image: url(../img/blog/maldives.jpg); }
 
-/* section-gap is used by the blog pages but was never defined in style.css */
+/* section-gap is missing from style.css */
 .section-gap {
   padding: 90px 0; }
   @media (max-width: 767px) {
     .section-gap {
       padding: 55px 0; } }
 
-/* the slider text sits on a photo, so it needs a readable shadow */
+/* readable shadow for the slider text */
 .slider_area .single_slider .slider_text h3,
 .slider_area .single_slider .slider_text .h3 {
   text-shadow: 0 2px 24px rgba(4, 14, 39, 0.45); }
 
-/* rich text coming out of the editor had no spacing at all */
+/* spacing for the rich text coming out of the editor */
 .post_content h2,
 .post_content h3 {
   font-size: 26px;

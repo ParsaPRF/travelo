@@ -48,8 +48,7 @@ class Post(models.Model):
 
     @property
     def image_url(self):
-        # posts without a cover picture need something to show as well,
-        # otherwise the template builds a link to a file that is not there
+        # fall back to the placeholder cover
         if self.image:
             return self.image.url
         return '{}img/blog/placeholder.jpg'.format(settings.STATIC_URL)
