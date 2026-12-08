@@ -113,6 +113,23 @@ DATABASES = {
     }
 }
 
+# set DB_ENGINE to use a real database instead of the sqlite file
+if os.environ.get('DB_ENGINE', '').strip():
+    if os.environ.get('DB_USE_PYMYSQL') == 'True':
+        import pymysql
+        pymysql.install_as_MySQLdb()
+
+    DATABASES['default'] = {
+        'ENGINE': os.environ['DB_ENGINE'].strip(),
+        'NAME': os.environ.get('DB_NAME', ''),
+        'USER': os.environ.get('DB_USER', ''),
+        'PASSWORD': os.environ.get('DB_PASSWORD', ''),
+        'HOST': os.environ.get('DB_HOST', 'localhost'),
+        'PORT': os.environ.get('DB_PORT', ''),
+    }
+    if 'mysql' in DATABASES['default']['ENGINE']:
+        DATABASES['default']['OPTIONS'] = {'charset': 'utf8mb4'}
+
 AUTH_PASSWORD_VALIDATORS = [
     {'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator'},
     {'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator'},

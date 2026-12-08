@@ -51,7 +51,9 @@ if os.environ.get('EMAIL_HOST') and os.environ.get('EMAIL_HOST_USER'):
 
 # static files get collected into STATIC_ROOT and served by whitenoise
 # (collectstatic is still needed: python manage.py collectstatic)
-MIDDLEWARE = ['whitenoise.middleware.WhiteNoiseMiddleware'] + MIDDLEWARE
+# after SecurityMiddleware, static files need the https redirect too
+MIDDLEWARE = list(MIDDLEWARE)
+MIDDLEWARE.insert(1, 'whitenoise.middleware.WhiteNoiseMiddleware')
 STORAGES = {
     'default': {
         'BACKEND': 'django.core.files.storage.FileSystemStorage',

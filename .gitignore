@@ -15,6 +15,9 @@ build/
 db.sqlite3
 media/
 
+# cPanel / Passenger touch tmp/restart.txt to reload the app
+tmp/
+
 # IDE
 .vscode/
 .idea/
