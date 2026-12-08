@@ -249,6 +249,12 @@ with `http://unix:/run/travelo/gunicorn.sock` as the target. Do not install two
 panels on one server, and do not run a mail server unless the provider gives you
 a reverse DNS record, otherwise everything you send lands in spam.
 
+For Hestia specifically, `deploy/hestia/` holds the nginx web template for the
+domain plus the systemd unit and the exact steps, including the two traps: never
+add a `^~ /.well-known/acme-challenge/` location (it breaks Hestia's own
+certificate validation) and keep Django's own https redirect and HSTS off
+because Hestia does both.
+
 ## A VPS without a panel (nginx + gunicorn)
 
 No license, nothing to install beyond the packages below. 1 vCPU / 1 GB is

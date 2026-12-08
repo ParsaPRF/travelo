@@ -1,0 +1,123 @@
+# Deploying travelo on Hestia CP
+
+This is the setup that runs on the live server: Hestia CP manages the domain,
+the certificate, the database and the firewall, gunicorn runs the app as a
+systemd service, and nginx proxies the domain to its socket.
+
+The two files next to this one are the only Hestia specific bits:
+
+| File | Goes to |
+|---|---|
+| `travelo.tpl` | `/usr/local/hestia/data/templates/web/nginx/php-fpm/travelo.tpl` |
+| `travelo.stpl` | `/usr/local/hestia/data/templates/web/nginx/php-fpm/travelo.stpl` |
+| `travelo.service` | `/etc/systemd/system/travelo.service` |
+
+Hestia domains are generated from those templates, so editing the generated
+`nginx.conf` by hand is pointless, it is rewritten on every rebuild.
+
+## 1. Packages
+
+```bash
+apt install -y python3-venv python3-dev build-essential libjpeg-dev zlib1g-dev libwebp-dev
+```
+
+Ubuntu 26.04 ships Python 3.14, the same version the project is developed on.
+
+## 2. Code and virtualenv
+
+```bash
+git clone https://github.com/ParsaPRF/travelo.git /home/parsa/travelo
+cd /home/parsa/travelo
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt pymysql
+```
+
+`pymysql` is only needed because the database is MariaDB and `mysqlclient` wants
+to compile against the client headers.
+
+## 3. Database
+
+```bash
+v-add-database parsa travelo travelo 'the-password' mysql
+```
+
+That creates `parsa_travelo` and the matching user, and `.env` points at it with
+`DB_ENGINE=django.db.backends.mysql` and `DB_USE_PYMYSQL=True`.
+
+## 4. .env
+
+Copy `.env.example`, fill it in, `chmod 600`. Apart from the usual secret key and
+host list, two settings matter here:
+
+```ini
+DJANGO_SECURE_SSL_REDIRECT=False   # Hestia already redirects http to https
+DJANGO_HSTS_SECONDS=0              # and sends the HSTS header itself
+```
+
+Leaving Django's own redirect on while Hestia also redirects is how you get a
+redirect loop, and duplicating HSTS is noise.
+
+## 5. First run
+
+```bash
+.venv/bin/python manage.py migrate --settings=travelo.setting.prod
+mkdir -p media
+.venv/bin/python manage.py collectstatic --noinput --settings=travelo.setting.prod
+.venv/bin/python manage.py createsuperuser --settings=travelo.setting.prod
+```
+
+## 6. Install the template and the service
+
+```bash
+install -m 644 travelo.tpl travelo.stpl /usr/local/hestia/data/templates/web/nginx/php-fpm/
+install -m 644 travelo.service /etc/systemd/system/
+systemctl daemon-reload
+v-add-web-domain parsa example.com
+v-add-web-domain-alias parsa example.com www.example.com no
+v-change-web-domain-tpl parsa example.com travelo
+systemctl enable --now travelo
+```
+
+## 7. Certificate
+
+```bash
+v-add-letsencrypt-domain parsa example.com www.example.com
+v-add-web-domain-ssl-force parsa example.com
+```
+
+Two things about this step:
+
+- The template must **not** define its own `/.well-known/acme-challenge/`
+  location. Hestia answers the challenge from a generated
+  `nginx.conf_letsencrypt` include with a regex location, and a `^~` prefix
+  location in the template wins over it, which turns the validation into a 404
+  and the certificate request into a 400.
+- Renewal is already scheduled: `v-update-letsencrypt-ssl` runs from the
+  Hestia crontab every day.
+
+## 8. Updates
+
+`deploy/deploy.sh` works here too, point it at the app and restart the service:
+
+```bash
+APP_DIR=/home/parsa/travelo SERVICE=travelo deploy.sh
+```
+
+## Notes for this server
+
+- The gunicorn socket is `/run/travelo/gunicorn.sock`, owned by `parsa:www-data`
+  mode 0770, so nginx can connect to it.
+- nginx serves `/static/` and `/media/` straight from the app directory, so
+  whitenoise never runs.
+- iptables opens 22, 80, 443 and 8083 only, and fail2ban watches ssh, the panel
+  and the web ports.
+- On Ubuntu 26.04 the MariaDB 11.8 AppArmor profile ships with `dac_override`,
+  `dac_read_search`, `setuid` and `setgid` commented out, and `mariadbd` then
+  fails to start with `Can't change dir to /var/lib/mysql` and
+  `Cannot change uid/gid (errno: 1)`. Uncomment those four capabilities in
+  `/etc/apparmor.d/mariadbd` and run `apparmor_parser -r
+  /etc/apparmor.d/mariadbd`. The file is a dpkg conffile, so the change survives
+  package upgrades.
+- The `dlm.mariadb.com` apt repository that ships in the image answers 403 for
+  Ubuntu 26.04 and breaks `apt update`; Ubuntu's own MariaDB 11.8 is used
+  instead, the repo is disabled by renaming it to `mariadb.list.disabled`.

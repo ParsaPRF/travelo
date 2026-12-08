@@ -1,0 +1,29 @@
+# /etc/systemd/system/travelo.service
+#
+# The Hestia variant of the unit next to it: the site user is `parsa` and nginx
+# runs as www-data, so the socket lives in a runtime directory the two share.
+# Propagate the group so the socket itself comes out as parsa:www-data 0770,
+# otherwise nginx gets EACCES when it connects.
+[Unit]
+Description=travelo (Django) via gunicorn
+After=network.target mariadb.service
+
+[Service]
+User=parsa
+Group=www-data
+WorkingDirectory=/home/parsa/travelo
+RuntimeDirectory=travelo
+RuntimeDirectoryMode=0750
+UMask=0007
+ExecStart=/home/parsa/travelo/.venv/bin/gunicorn \
+    --workers 3 \
+    --bind unix:/run/travelo/gunicorn.sock \
+    --access-logfile - \
+    --error-logfile - \
+    travelo.wsgi:application
+ExecReload=/bin/kill -s HUP $MAINPID
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
