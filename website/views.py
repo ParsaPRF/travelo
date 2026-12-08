@@ -1,11 +1,77 @@
-from django.contrib import messages
-from django.shortcuts import redirect, render
+from urllib.parse import parse_qs, urlparse
 
+from django.contrib import messages
+from django.db.models import Count, Q, Sum
+from django.shortcuts import redirect, render
+from django.urls import reverse
+from django.utils import timezone
+
+from blog.models import Category, Post
+from blog.views import excerpt
 from website.forms import ContactForm, NewsletterForm
+
+# the clip used in the "Enjoy Video" block, keep it a normal youtube link so
+# glightbox can pick it up from the .popup-video class
+VIDEO_URL = 'https://www.youtube.com/watch?v=f59dDEk57i0'
+
+
+def published_posts():
+    # same rule as the blog app: published flag plus a date in the past
+    return Post.objects.filter(status=True, published_date__lte=timezone.now())
+
+
+def youtube_id(url):
+    parsed = urlparse(url)
+    if parsed.hostname and 'youtu.be' in parsed.hostname:
+        return parsed.path.strip('/')
+    return parse_qs(parsed.query).get('v', [''])[0]
+
+
+def destination_cards(limit=6):
+    # one card per category, ordered by the views of its posts so the section
+    # is really "popular" and not just alphabetical
+    cards = []
+    categories = (
+        Category.objects
+        .annotate(
+            place_count=Count(
+                'post',
+                filter=Q(post__status=True, post__published_date__lte=timezone.now()),
+                distinct=True,
+            ),
+            views=Sum(
+                'post__counted_views',
+                filter=Q(post__status=True, post__published_date__lte=timezone.now()),
+            ),
+        )
+        .filter(place_count__gt=0)
+        .order_by('-views', '-place_count', 'name')[:limit]
+    )
+    for category in categories:
+        post = published_posts().filter(category=category).order_by('-published_date').first()
+        cards.append({
+            'name': category.name,
+            'url': reverse('blog:category', kwargs={'cat_name': category.name}),
+            'count': category.place_count,
+            'image_url': post.image_url if post else '',
+        })
+    return cards
 
 
 def index_view(request):
-    return render(request, 'website/index.html')
+    popular_places = list(published_posts().order_by('-counted_views', '-published_date')[:6])
+    for post in popular_places:
+        post.excerpt_text = excerpt(post.content, 18)
+
+    context = {
+        'destinations': destination_cards(),
+        'popular_places': popular_places,
+        'recent_trips': published_posts().order_by('-published_date')[:3],
+        'video_url': VIDEO_URL,
+        'video_id': youtube_id(VIDEO_URL),
+        'posts_count': published_posts().count(),
+    }
+    return render(request, 'website/index.html', context)
 
 
 def about_view(request):

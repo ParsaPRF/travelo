@@ -13,13 +13,13 @@
             <div class="col-lg-4 col-md-6">
                 <div class="single_trip">
                     <div class="thumb">
-                        <img src="{{ post.image.url }}" alt="{{ post.title }}" loading="lazy">
+                        <img src="{{ post.image_url }}" alt="{{ post.title }}" loading="lazy">
                     </div>
                     <div class="info">
                         <div class="date">
                             <span>{{ post.published_date|date:"M d, Y" }}</span>
                         </div>
-                        <a href="{% url 'blog:single' post.id %}">
+                        <a href="{{ post.get_absolute_url }}">
                             <h3>{{ post.title }}</h3>
                         </a>
                     </div>

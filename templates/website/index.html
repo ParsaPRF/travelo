@@ -12,9 +12,9 @@
                 <div class="row align-items-center">
                     <div class="col-xl-12 col-md-12">
                         <div class="slider_text text-center">
-                            <h3>Indonesia</h3>
-                            <p>Pixel perfect design with awesome contents</p>
-                            <a href="{% url 'website:about' %}" class="boxed-btn3">Explore Now</a>
+                            <h3>Italy</h3>
+                            <p>Five fishing villages stacked on the cliffs of Cinque Terre.</p>
+                            <a href="{% url 'blog:category' cat_name='Italy' %}" class="boxed-btn3">Explore Now</a>
                         </div>
                     </div>
                 </div>
@@ -26,8 +26,8 @@
                     <div class="col-xl-12 col-md-12">
                         <div class="slider_text text-center">
                             <h3>Australia</h3>
-                            <p>Pixel perfect design with awesome contents</p>
-                            <a href="{% url 'website:about' %}" class="boxed-btn3">Explore Now</a>
+                            <p>The Sydney Opera House sits right on the harbour at Bennelong Point.</p>
+                            <a href="{% url 'blog:category' cat_name='Australia' %}" class="boxed-btn3">Explore Now</a>
                         </div>
                     </div>
                 </div>
@@ -38,9 +38,9 @@
                 <div class="row align-items-center">
                     <div class="col-xl-12 col-md-12">
                         <div class="slider_text text-center">
-                            <h3>Switzerland</h3>
-                            <p>Pixel perfect design with awesome contents</p>
-                            <a href="{% url 'website:about' %}" class="boxed-btn3">Explore Now</a>
+                            <h3>Indonesia</h3>
+                            <p>Tanah Lot temple stands on a rock in the sea off the coast of Bali.</p>
+                            <a href="{% url 'blog:category' cat_name='Indonesia' %}" class="boxed-btn3">Explore Now</a>
                         </div>
                     </div>
                 </div>
@@ -58,71 +58,27 @@
             <div class="col-lg-6">
                 <div class="section_title text-center mb_70">
                     <h3>Popular Destination</h3>
-                    <p>Suffered alteration in some form, by injected humour or good day randomised booth anim 8-bit hella wolf moon beard words.</p>
+                    <p>Where our stories actually take place. {{ posts_count }} published stories so far.</p>
                 </div>
             </div>
         </div>
-        <div class="row">
+        <div class="row home_cards">
+            {% for destination in destinations %}
             <div class="col-lg-4 col-md-6">
-                <div class="single_destination">
+                <div class="single_destination w-100">
                     <div class="thumb">
-                        <img src="{% static 'img/destination/1.png' %}" alt="" loading="lazy">
+                        <img src="{{ destination.image_url }}" alt="{{ destination.name }}" loading="lazy">
                     </div>
                     <div class="content">
-                        <p class="d-flex align-items-center">Italy <a href="#">07 Places</a></p>
+                        <p class="d-flex align-items-center">{{ destination.name }}<a href="{{ destination.url }}">{{ destination.count }} Place{{ destination.count|pluralize }}</a></p>
                     </div>
                 </div>
             </div>
-            <div class="col-lg-4 col-md-6">
-                <div class="single_destination">
-                    <div class="thumb">
-                        <img src="{% static 'img/destination/2.png' %}" alt="" loading="lazy">
-                    </div>
-                    <div class="content">
-                        <p class="d-flex align-items-center">Brazil <a href="#">03 Places</a></p>
-                    </div>
-                </div>
+            {% empty %}
+            <div class="col-12">
+                <p class="home_empty">No destinations published yet. Check back soon.</p>
             </div>
-            <div class="col-lg-4 col-md-6">
-                <div class="single_destination">
-                    <div class="thumb">
-                        <img src="{% static 'img/destination/3.png' %}" alt="" loading="lazy">
-                    </div>
-                    <div class="content">
-                        <p class="d-flex align-items-center">America <a href="#">10 Places</a></p>
-                    </div>
-                </div>
-            </div>
-            <div class="col-lg-4 col-md-6">
-                <div class="single_destination">
-                    <div class="thumb">
-                        <img src="{% static 'img/destination/4.png' %}" alt="" loading="lazy">
-                    </div>
-                    <div class="content">
-                        <p class="d-flex align-items-center">Nepal <a href="#">02 Places</a></p>
-                    </div>
-                </div>
-            </div>
-            <div class="col-lg-4 col-md-6">
-                <div class="single_destination">
-                    <div class="thumb">
-                        <img src="{% static 'img/destination/5.png' %}" alt="" loading="lazy">
-                    </div>
-                    <div class="content">
-                        <p class="d-flex align-items-center">Maldives <a href="#">02 Places</a></p>
-                    </div>
-                </div>
-            </div>
-            <div class="col-lg-4 col-md-6">
-                <div class="single_destination">
-                    <div class="thumb">
-                        <img src="{% static 'img/destination/6.png' %}" alt="" loading="lazy">
-                    </div>
-                    <div class="content">
-                        <p class="d-flex align-items-center">Indonesia <a href="#">05 Places</a></p>
-                    </div>
-                </div>
-            </div>
+            {% endfor %}
         </div>
     </div>
 </div>
@@ -143,7 +99,7 @@
                     <div class="col-lg-7">
                         <div class="mail_form">
                             <div class="row g-0">
-                                <form action="{% url 'website:newsletter' %}" method="POST" style="display: contents;">
+                                <form action="{% url 'website:newsletter' %}" method="POST" class="newsletter_form">
                                     {% csrf_token %}
                                     <div class="col-lg-9 col-md-8">
                                         <div class="newsletter_field">
@@ -172,167 +128,44 @@
             <div class="col-lg-6">
                 <div class="section_title text-center mb_70">
                     <h3>Popular Places</h3>
-                    <p>Suffered alteration in some form, by injected humour or good day randomised booth anim 8-bit hella wolf moon beard words.</p>
+                    <p>The most read stories on Travelo right now.</p>
                 </div>
             </div>
         </div>
-        <div class="row">
-            <div class="col-lg-4 col-md-6">
-                <div class="single_place">
+        <div class="row home_cards">
+            {% for post in popular_places %}
+            <div class="col-lg-4 col-md-6 d-flex">
+                <article class="single_place w-100 d-flex flex-column">
                     <div class="thumb">
-                        <img src="{% static 'img/place/1.png' %}" alt="" loading="lazy">
-                        <a href="#" class="prise">$500</a>
+                        <img src="{{ post.image_url }}" alt="{{ post.title }}" loading="lazy">
+                        {% with category=post.category.first %}
+                        {% if category %}<span class="prise">{{ category.name }}</span>{% endif %}
+                        {% endwith %}
                     </div>
-                    <div class="place_info">
-                        <a href="#"><h3>California</h3></a>
-                        <p>United State of America</p>
-                        <div class="rating_days d-flex justify-content-between">
-                            <span class="d-flex justify-content-center align-items-center">
-                                <i class="fa-solid fa-star"></i>
-                                <i class="fa-solid fa-star"></i>
-                                <i class="fa-solid fa-star"></i>
-                                <i class="fa-solid fa-star"></i>
-                                <i class="fa-solid fa-star"></i>
-                                <a href="#">(20 Review)</a>
+                    <div class="place_info d-flex flex-column flex-grow-1">
+                        <h3><a href="{{ post.get_absolute_url }}">{{ post.title }}</a></h3>
+                        <p class="place_author"><i class="fa-regular fa-user"></i>{% if post.author %}{{ post.author.get_full_name|default:post.author.username }}{% else %}Travelo team{% endif %}</p>
+                        {% if post.excerpt_text %}
+                        <p class="place_excerpt">{{ post.excerpt_text }}</p>
+                        {% endif %}
+                        <div class="rating_days d-flex justify-content-between align-items-center">
+                            <span class="views d-flex align-items-center">
+                                <i class="fa-regular fa-eye"></i>
+                                <span class="meta_text">{{ post.counted_views }} view{{ post.counted_views|pluralize }}</span>
                             </span>
-                            <div class="days">
-                                <i class="fa-regular fa-clock"></i>
-                                <a href="#">5 Days</a>
+                            <div class="days d-flex align-items-center">
+                                <i class="fa-regular fa-calendar-days"></i>
+                                <span class="meta_text">{{ post.published_date|date:"M j, Y" }}</span>
                             </div>
                         </div>
                     </div>
-                </div>
+                </article>
             </div>
-            <div class="col-lg-4 col-md-6">
-                <div class="single_place">
-                    <div class="thumb">
-                        <img src="{% static 'img/place/2.png' %}" alt="" loading="lazy">
-                        <a href="#" class="prise">$500</a>
-                    </div>
-                    <div class="place_info">
-                        <a href="#"><h3>Korola Megna</h3></a>
-                        <p>United State of America</p>
-                        <div class="rating_days d-flex justify-content-between">
-                            <span class="d-flex justify-content-center align-items-center">
-                                <i class="fa-solid fa-star"></i>
-                                <i class="fa-solid fa-star"></i>
-                                <i class="fa-solid fa-star"></i>
-                                <i class="fa-solid fa-star"></i>
-                                <i class="fa-solid fa-star"></i>
-                                <a href="#">(20 Review)</a>
-                            </span>
-                            <div class="days">
-                                <i class="fa-regular fa-clock"></i>
-                                <a href="#">5 Days</a>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+            {% empty %}
+            <div class="col-12">
+                <p class="home_empty">No published posts yet. The first stories are on the way.</p>
             </div>
-            <div class="col-lg-4 col-md-6">
-                <div class="single_place">
-                    <div class="thumb">
-                        <img src="{% static 'img/place/3.png' %}" alt="" loading="lazy">
-                        <a href="#" class="prise">$500</a>
-                    </div>
-                    <div class="place_info">
-                        <a href="#"><h3>London</h3></a>
-                        <p>United State of America</p>
-                        <div class="rating_days d-flex justify-content-between">
-                            <span class="d-flex justify-content-center align-items-center">
-                                <i class="fa-solid fa-star"></i>
-                                <i class="fa-solid fa-star"></i>
-                                <i class="fa-solid fa-star"></i>
-                                <i class="fa-solid fa-star"></i>
-                                <i class="fa-solid fa-star"></i>
-                                <a href="#">(20 Review)</a>
-                            </span>
-                            <div class="days">
-                                <i class="fa-regular fa-clock"></i>
-                                <a href="#">5 Days</a>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <div class="col-lg-4 col-md-6">
-                <div class="single_place">
-                    <div class="thumb">
-                        <img src="{% static 'img/place/4.png' %}" alt="" loading="lazy">
-                        <a href="#" class="prise">$500</a>
-                    </div>
-                    <div class="place_info">
-                        <a href="#"><h3>Miami Beach</h3></a>
-                        <p>United State of America</p>
-                        <div class="rating_days d-flex justify-content-between">
-                            <span class="d-flex justify-content-center align-items-center">
-                                <i class="fa-solid fa-star"></i>
-                                <i class="fa-solid fa-star"></i>
-                                <i class="fa-solid fa-star"></i>
-                                <i class="fa-solid fa-star"></i>
-                                <i class="fa-solid fa-star"></i>
-                                <a href="#">(20 Review)</a>
-                            </span>
-                            <div class="days">
-                                <i class="fa-regular fa-clock"></i>
-                                <a href="#">5 Days</a>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <div class="col-lg-4 col-md-6">
-                <div class="single_place">
-                    <div class="thumb">
-                        <img src="{% static 'img/place/5.png' %}" alt="" loading="lazy">
-                        <a href="#" class="prise">$500</a>
-                    </div>
-                    <div class="place_info">
-                        <a href="#"><h3>California</h3></a>
-                        <p>United State of America</p>
-                        <div class="rating_days d-flex justify-content-between">
-                            <span class="d-flex justify-content-center align-items-center">
-                                <i class="fa-solid fa-star"></i>
-                                <i class="fa-solid fa-star"></i>
-                                <i class="fa-solid fa-star"></i>
-                                <i class="fa-solid fa-star"></i>
-                                <i class="fa-solid fa-star"></i>
-                                <a href="#">(20 Review)</a>
-                            </span>
-                            <div class="days">
-                                <i class="fa-regular fa-clock"></i>
-                                <a href="#">5 Days</a>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <div class="col-lg-4 col-md-6">
-                <div class="single_place">
-                    <div class="thumb">
-                        <img src="{% static 'img/place/6.png' %}" alt="" loading="lazy">
-                        <a href="#" class="prise">$500</a>
-                    </div>
-                    <div class="place_info">
-                        <a href="#"><h3>Saintmartine Iceland</h3></a>
-                        <p>United State of America</p>
-                        <div class="rating_days d-flex justify-content-between">
-                            <span class="d-flex justify-content-center align-items-center">
-                                <i class="fa-solid fa-star"></i>
-                                <i class="fa-solid fa-star"></i>
-                                <i class="fa-solid fa-star"></i>
-                                <i class="fa-solid fa-star"></i>
-                                <i class="fa-solid fa-star"></i>
-                                <a href="#">(20 Review)</a>
-                            </span>
-                            <div class="days">
-                                <i class="fa-regular fa-clock"></i>
-                                <a href="#">5 Days</a>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
+            {% endfor %}
         </div>
         <div class="row">
             <div class="col-lg-12">
@@ -350,9 +183,12 @@
             <div class="col-lg-12">
                 <div class="video_wrap text-center">
                     <h3>Enjoy Video</h3>
-                    <div class="video_icon">
-                        <a class="popup-video video_play_button" href="https://www.youtube.com/watch?v=f59dDEk57i0">
+                    <div class="video_icon d-flex flex-wrap align-items-center justify-content-center gap-3">
+                        <a class="popup-video video_play_button" href="{{ video_url }}" aria-label="Play the Travelo video">
                             <i class="fa-solid fa-play"></i>
+                        </a>
+                        <a class="video_open_link" href="{{ video_url }}" target="_blank" rel="noopener">
+                            Watch on YouTube <i class="fa-solid fa-arrow-up-right-from-square"></i>
                         </a>
                     </div>
                 </div>
@@ -370,7 +206,7 @@
                         <img src="{% static 'img/svg_icon/1.svg' %}" alt="" loading="lazy">
                     </div>
                     <h3>Comfortable Journey</h3>
-                    <p>A wonderful serenity has taken to the possession of my entire soul.</p>
+                    <p>Routes that keep the drives short and the stops worth it.</p>
                 </div>
             </div>
             <div class="col-lg-4 col-md-6">
@@ -379,7 +215,7 @@
                         <img src="{% static 'img/svg_icon/2.svg' %}" alt="" loading="lazy">
                     </div>
                     <h3>Luxuries Hotel</h3>
-                    <p>A wonderful serenity has taken to the possession of my entire soul.</p>
+                    <p>Places we have actually slept in, picked for location first.</p>
                 </div>
             </div>
             <div class="col-lg-4 col-md-6">
@@ -388,7 +224,7 @@
                         <img src="{% static 'img/svg_icon/3.svg' %}" alt="" loading="lazy">
                     </div>
                     <h3>Travel Guide</h3>
-                    <p>A wonderful serenity has taken to the possession of my entire soul.</p>
+                    <p>Local notes on when to go, what to skip and what it costs.</p>
                 </div>
             </div>
         </div>
@@ -406,11 +242,11 @@
                             <div class="col-lg-8">
                                 <div class="single_testmonial text-center">
                                     <div class="author_thumb">
-                                        <img src="{% static 'img/testmonial/author.png' %}" alt="" loading="lazy">
+                                        <img src="{% static 'img/testmonial/author.png' %}" alt="Sara Whitfield" loading="lazy">
                                     </div>
-                                    <p>"Working in conjunction with humanitarian aid agencies, we have supported programmes to help alleviate human suffering.</p>
+                                    <p>"Three days in Rome and I still think about the tiny pasta place near Campo de' Fiori. The itinerary here matched what we found on the ground."</p>
                                     <div class="testmonial_author">
-                                        <h3>- Micky Mouse</h3>
+                                        <h3>- Sara Whitfield</h3>
                                     </div>
                                 </div>
                             </div>
@@ -421,11 +257,11 @@
                             <div class="col-lg-8">
                                 <div class="single_testmonial text-center">
                                     <div class="author_thumb">
-                                        <img src="{% static 'img/testmonial/author.png' %}" alt="" loading="lazy">
+                                        <img src="{% static 'img/testmonial/author.png' %}" alt="Daniel Okafor" loading="lazy">
                                     </div>
-                                    <p>"Working in conjunction with humanitarian aid agencies, we have supported programmes to help alleviate human suffering.</p>
+                                    <p>"I used the Bali guide for a solo trip and it saved me a lot of guessing. The beach notes were honest about the crowds, which I appreciated."</p>
                                     <div class="testmonial_author">
-                                        <h3>- Tom Mouse</h3>
+                                        <h3>- Daniel Okafor</h3>
                                     </div>
                                 </div>
                             </div>
@@ -436,11 +272,11 @@
                             <div class="col-lg-8">
                                 <div class="single_testmonial text-center">
                                     <div class="author_thumb">
-                                        <img src="{% static 'img/testmonial/author.png' %}" alt="" loading="lazy">
+                                        <img src="{% static 'img/testmonial/author.png' %}" alt="Elif Kaya" loading="lazy">
                                     </div>
-                                    <p>"Working in conjunction with humanitarian aid agencies, we have supported programmes to help alleviate human suffering.</p>
+                                    <p>"The Brazil write up got the rainy season right, so we moved our trip by a month. Small detail but it made the whole week better."</p>
                                     <div class="testmonial_author">
-                                        <h3>- Jerry Mouse</h3>
+                                        <h3>- Elif Kaya</h3>
                                     </div>
                                 </div>
                             </div>
@@ -459,55 +295,32 @@
             <div class="col-lg-6">
                 <div class="section_title text-center mb_70">
                     <h3>Recent Trips</h3>
+                    <p>The newest stories from the blog.</p>
                 </div>
             </div>
         </div>
-        <div class="row">
-            <div class="col-lg-4 col-md-6">
-                <div class="single_trip">
+        <div class="row home_cards">
+            {% for post in recent_trips %}
+            <div class="col-lg-4 col-md-6 d-flex">
+                <article class="single_trip w-100 d-flex flex-column">
                     <div class="thumb">
-                        <img src="{% static 'img/trip/1.png' %}" alt="" loading="lazy">
+                        <img src="{{ post.image_url }}" alt="{{ post.title }}" loading="lazy">
                     </div>
-                    <div class="info">
+                    <div class="info d-flex flex-column flex-grow-1">
                         <div class="date">
-                            <span>Mar 15, 2026</span>
+                            <span>{{ post.published_date|date:"M j, Y" }}</span>
                         </div>
-                        <a href="{% url 'blog:index' %}">
-                            <h3>Journeys Are Best Measured In New Friends</h3>
+                        <a href="{{ post.get_absolute_url }}">
+                            <h3>{{ post.title }}</h3>
                         </a>
                     </div>
-                </div>
+                </article>
             </div>
-            <div class="col-lg-4 col-md-6">
-                <div class="single_trip">
-                    <div class="thumb">
-                        <img src="{% static 'img/trip/2.png' %}" alt="" loading="lazy">
-                    </div>
-                    <div class="info">
-                        <div class="date">
-                            <span>Apr 22, 2026</span>
-                        </div>
-                        <a href="{% url 'blog:index' %}">
-                            <h3>Journeys Are Best Measured In New Friends</h3>
-                        </a>
-                    </div>
-                </div>
+            {% empty %}
+            <div class="col-12">
+                <p class="home_empty">No trips have been published yet.</p>
             </div>
-            <div class="col-lg-4 col-md-6">
-                <div class="single_trip">
-                    <div class="thumb">
-                        <img src="{% static 'img/trip/3.png' %}" alt="" loading="lazy">
-                    </div>
-                    <div class="info">
-                        <div class="date">
-                            <span>May 8, 2026</span>
-                        </div>
-                        <a href="{% url 'blog:index' %}">
-                            <h3>Journeys Are Best Measured In New Friends</h3>
-                        </a>
-                    </div>
-                </div>
-            </div>
+            {% endfor %}
         </div>
     </div>
 </div>

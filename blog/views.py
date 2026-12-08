@@ -3,17 +3,20 @@ from django.core.paginator import Paginator
 from django.db.models import F
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.utils.html import strip_tags
 
 from blog.forms import CommentForm
 from blog.models import Comment, Post
 
 
 def excerpt(text, word_limit=20):
-    # short text for the cards in the list page
-    words = text.split()
+    # short text for the cards in the list page. the editor saves rich text so
+    # the html tags have to go away first, otherwise a card shows a broken tag
+    plain = ' '.join(strip_tags(str(text).replace('<', ' <')).split())
+    words = plain.split()
     if len(words) > word_limit:
         return ' '.join(words[:word_limit]) + ' ...'
-    return text
+    return plain
 
 
 def published_posts():

@@ -24,6 +24,28 @@ Then open <http://127.0.0.1:8000/>. The admin is at `/admin/`.
 `manage.py` uses `travelo.setting.dev` (DEBUG on, debug toolbar on, sqlite in the
 project folder). Nothing secret is needed for local work.
 
+## Demo data
+
+The site looks empty after a fresh `migrate`, so there is a command that fills it
+with a few users, nine posts with real photos, categories and comments:
+
+```bash
+python manage.py seed_demo          # safe to run more than once
+python manage.py seed_demo --reset  # wipe the blog posts first
+```
+
+Accounts it creates (all with the same demo password, this is not a real site):
+
+| user    | password | what it is            |
+|---------|----------|-----------------------|
+| `admin` | `1234`   | superuser, can reach `/admin/` |
+| `mamad` | `1234`   | normal author         |
+| `sara`  | `1234`   | normal author         |
+
+The cover photos are copied from `statics/img/blog/` into `media/blog/` by the
+command. Those files come from Wikimedia Commons, the source page and the licence
+of each one is listed in `statics/img/blog/CREDITS.json`.
+
 ## Settings layout
 
 - `travelo/settings.py`: everything shared

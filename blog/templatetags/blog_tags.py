@@ -34,9 +34,12 @@ def latestposts(arg=3):
 
 @register.inclusion_tag('blog/blog-post-categories.html')
 def postcategories():
-    posts = Post.objects.filter(status=True)
-    categories = Category.objects.all()
+    posts = Post.objects.filter(status=True, published_date__lte=timezone.now())
     cat_dict = {}
-    for name in categories:
-        cat_dict[name] = posts.filter(category=name).count()
-    return {'categories': cat_dict}
+    for category in Category.objects.all():
+        count = posts.filter(category=category).count()
+        # a category nobody wrote about yet is just noise in the sidebar
+        if count:
+            cat_dict[category] = count
+    ordered = dict(sorted(cat_dict.items(), key=lambda item: (-item[1], item[0].name)))
+    return {'categories': ordered}

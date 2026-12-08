@@ -1,0 +1,257 @@
+/* home page card sizes and home-only overrides. loaded after style.css */
+
+:root {
+  --home-img-h: 240px;
+  --home-teal: #1EC6B6;
+  --home-red: #FF4A52;
+  --home-dark: #040E27;
+  --home-navy: #001D38;
+  --home-grey: #7A838B;
+}
+
+/* ---------- one image height for every card, no ragged rows ---------- */
+.popular_destination_area .single_destination .thumb,
+.popular_places_area .single_place .thumb,
+.recent_trip_area .single_trip .thumb {
+  height: var(--home-img-h);
+  overflow: hidden;
+}
+
+.popular_destination_area .single_destination .thumb img,
+.popular_places_area .single_place .thumb img,
+.recent_trip_area .single_trip .thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+/* ---------- card rows: even gaps, cards stretch to the tallest one ---------- */
+.home_cards {
+  --bs-gutter-y: 30px;
+}
+
+.popular_destination_area .single_destination,
+.popular_places_area .single_place,
+.recent_trip_area .single_trip {
+  margin-bottom: 0;
+}
+
+/* ---------- popular destination overlay ---------- */
+.popular_destination_area .single_destination .content {
+  left: 20px;
+  right: 20px;
+  bottom: 20px;
+}
+
+.popular_destination_area .single_destination .content p {
+  flex-wrap: wrap;
+  gap: 8px;
+  text-shadow: 0 1px 8px rgba(4, 14, 39, 0.45);
+}
+
+.popular_destination_area .single_destination .content p a {
+  margin-left: 0;
+  text-shadow: none;
+}
+
+/* ---------- popular places card ---------- */
+.popular_places_area .single_place .thumb .prise {
+  max-width: calc(100% - 40px);
+  padding: 5px 14px 3px 14px;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.popular_places_area .single_place .place_info h3 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.popular_places_area .single_place .place_info h3 a,
+.popular_places_area .single_place .place_info h3 a:hover {
+  color: inherit;
+  text-decoration: none;
+}
+
+.popular_places_area .single_place .place_info .place_author {
+  margin-top: 6px;
+  margin-bottom: 0;
+  font-size: 13px;
+  color: var(--home-grey);
+}
+
+.popular_places_area .single_place .place_info .place_author i {
+  margin-right: 6px;
+  color: var(--home-teal);
+}
+
+.popular_places_area .single_place .place_info .place_excerpt {
+  margin-top: 10px;
+  margin-bottom: 0;
+  font-size: 14px;
+  line-height: 22px;
+  color: var(--home-grey);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.popular_places_area .single_place .place_info .rating_days {
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid #EEF1F5;
+}
+
+.popular_places_area .single_place .place_info .rating_days span i,
+.popular_places_area .single_place .place_info .rating_days .days i {
+  margin-right: 6px;
+  font-size: 13px;
+  color: var(--home-teal);
+}
+
+.popular_places_area .single_place .place_info .rating_days .meta_text {
+  font-size: 13px;
+  color: var(--home-grey);
+}
+
+/* ---------- recent trips card ---------- */
+.recent_trip_area .single_trip .info a h3 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* ---------- enjoy video: play button plus a plain link ---------- */
+.video_area .video_wrap .video_icon a.video_open_link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: auto;
+  height: auto;
+  padding: 12px 22px;
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  border-radius: 30px;
+  background: transparent;
+  color: #fff;
+  font-family: "Rubik", sans-serif;
+  font-size: 14px;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  transition: 0.3s;
+}
+
+.video_area .video_wrap .video_icon a.video_open_link:hover {
+  background: var(--home-red);
+  border-color: var(--home-red);
+  color: #fff;
+}
+
+.video_area .video_wrap .video_icon a.video_open_link i {
+  position: static;
+  font-size: 12px;
+  line-height: 1;
+}
+
+/* ---------- newsletter form lines up with the row without inline css ---------- */
+.mail_form .newsletter_form {
+  display: contents;
+}
+
+/* ---------- empty states when a section has no data ---------- */
+.home_empty {
+  margin: 0;
+  padding: 30px 0;
+  font-size: 15px;
+  color: var(--home-grey);
+  text-align: center;
+}
+
+/* ---------- small screens ---------- */
+@media (max-width: 767px) {
+  :root {
+    --home-img-h: 210px;
+  }
+
+  .popular_destination_area .single_destination .content {
+    left: 16px;
+    right: 16px;
+    bottom: 16px;
+  }
+
+  .popular_destination_area .single_destination .content p {
+    font-size: 20px;
+  }
+}
+
+/* ---------- hero slider text ----------
+   style.css gave the heading line-height .5, so the tagline sat on top of the
+   letters and the tops of the words got cut. Give the heading a real line box
+   and a bit of padding, then trim the hero copy spacing. */
+.slider_area .single_slider .slider_text {
+  padding: 40px 0 30px;
+}
+
+.slider_area .single_slider .slider_text h3,
+.slider_area .single_slider .slider_text .h3 {
+  font-size: 110px;
+  line-height: 1.08;
+  padding: 0.06em 0 0.12em;
+}
+
+.slider_area .single_slider .slider_text p {
+  margin-top: 22px;
+  margin-bottom: 38px;
+  line-height: 1.5;
+}
+
+/* tablets: smaller heading, arrows still sit at the edges and miss the text */
+@media (max-width: 991px) {
+  .slider_area .single_slider .slider_text {
+    padding: 30px 0 24px;
+  }
+
+  .slider_area .single_slider .slider_text h3,
+  .slider_area .single_slider .slider_text .h3 {
+    font-size: 76px;
+  }
+}
+
+@media (max-width: 767px) {
+  .slider_area .single_slider .slider_text {
+    margin: 70px 0 84px 0;
+    padding: 0;
+  }
+
+  .slider_area .single_slider .slider_text h3,
+  .slider_area .single_slider .slider_text .h3 {
+    font-size: 48px;
+    line-height: 1.15;
+  }
+
+  .slider_area .single_slider .slider_text p {
+    font-size: 17px;
+    margin-top: 16px;
+    margin-bottom: 26px;
+  }
+
+  /* dock both arrows at the bottom so they stop covering the tagline */
+  .slider_area .slider_active .swiper-button-prev,
+  .slider_area .slider_active .swiper-button-next {
+    top: auto;
+    bottom: 18px;
+    margin-top: 0;
+    width: 42px;
+    height: 42px;
+  }
+}

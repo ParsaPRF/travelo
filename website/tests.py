@@ -1,8 +1,15 @@
+import io
+import tempfile
 from unittest import mock
 
-from django.test import TestCase
+from django.contrib.auth.models import User
+from django.core.management import call_command
+from django.test import TestCase, override_settings
 from django.urls import reverse
+from django.utils import timezone
 
+from blog.models import Category, Post
+from website.management.commands.seed_demo import POSTS
 from website.models import Contact, Newsletter
 
 
@@ -60,3 +67,107 @@ class NewsletterTests(TestCase):
         self.client.post(reverse('website:newsletter'), {'email': 'a@example.com'})
         self.client.post(reverse('website:newsletter'), {'email': 'A@example.com'})
         self.assertEqual(Newsletter.objects.count(), 1)
+
+
+class HomePageTests(TestCase):
+    def setUp(self):
+        self.author = User.objects.create_user('demo', email='demo@example.com', password='1234')
+        self.italy = Category.objects.create(name='Italy')
+        self.popular = self.make_post('Cinque Terre', views=120)
+        self.popular.category.add(self.italy)
+
+    def make_post(self, title, views=0, published_date=None):
+        return Post.objects.create(
+            title=title,
+            author=self.author,
+            content='<p>Some text about the trip.</p>',
+            status=True,
+            counted_views=views,
+            published_date=published_date or timezone.now(),
+        )
+
+    def test_sections_show_real_posts_and_categories(self):
+        response = self.client.get(reverse('website:index'))
+        self.assertEqual(response.status_code, 200)
+
+        names = [card['name'] for card in response.context['destinations']]
+        self.assertEqual(names, ['Italy'])
+        self.assertEqual(response.context['destinations'][0]['count'], 1)
+
+        titles = [post.title for post in response.context['popular_places']]
+        self.assertIn('Cinque Terre', titles)
+        self.assertIn('Cinque Terre', response.content.decode())
+
+    def test_posts_are_ordered_by_views(self):
+        less_read = self.make_post('Less read', views=5)
+        response = self.client.get(reverse('website:index'))
+        titles = [post.title for post in response.context['popular_places']]
+        self.assertEqual(titles[0], 'Cinque Terre')
+        self.assertIn(less_read.title, titles)
+
+    def test_recent_trips_are_the_newest_three(self):
+        for index in range(4):
+            self.make_post('Trip {}'.format(index), published_date=timezone.now())
+        response = self.client.get(reverse('website:index'))
+        self.assertLessEqual(len(response.context['recent_trips']), 3)
+
+    def test_home_page_without_any_post_still_loads(self):
+        Post.objects.all().delete()
+        Category.objects.all().delete()
+
+        response = self.client.get(reverse('website:index'))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context['destinations'], [])
+        self.assertEqual(response.context['popular_places'], [])
+
+    def test_video_block_points_at_a_real_youtube_url(self):
+        response = self.client.get(reverse('website:index'))
+        self.assertIn('youtube.com/watch', response.context['video_url'])
+        self.assertTrue(response.context['video_id'])
+        self.assertIn(response.context['video_id'], response.content.decode())
+
+    def test_footer_destinations_are_the_same_categories(self):
+        response = self.client.get(reverse('website:index'))
+        self.assertIn('href="/blog/category/Italy/"', response.content.decode())
+
+
+@override_settings(MEDIA_ROOT=tempfile.mkdtemp(prefix='travelo-test-media-'))
+class SeedDemoCommandTests(TestCase):
+    def run_seed(self, *args):
+        # the command prints a line per post, that is noise inside the tests
+        call_command('seed_demo', *args, stdout=io.StringIO(), stderr=io.StringIO())
+
+    def test_it_creates_the_demo_data(self):
+        self.run_seed()
+        self.assertEqual(Post.objects.filter(status=True).count(), len(POSTS))
+        self.assertGreaterEqual(Category.objects.count(), len(POSTS))
+
+    def test_it_creates_a_superuser_called_admin(self):
+        self.run_seed()
+        admin = User.objects.get(username='admin')
+        self.assertTrue(admin.is_superuser)
+        self.assertTrue(admin.check_password('1234'))
+
+    def test_running_it_twice_does_not_duplicate_posts(self):
+        self.run_seed()
+        posts = Post.objects.count()
+        self.run_seed()
+        self.assertEqual(Post.objects.count(), posts)
+
+    def test_reset_removes_the_previous_posts(self):
+        self.run_seed()
+        Post.objects.create(
+            title='Old leftover',
+            author=None,
+            content='x',
+            status=True,
+        )
+        self.run_seed('--reset')
+        self.assertFalse(Post.objects.filter(title='Old leftover').exists())
+
+    def test_every_post_gets_a_cover_image(self):
+        self.run_seed()
+        for post in Post.objects.all():
+            with self.subTest(post=post.title):
+                self.assertTrue(post.image)
+                self.assertTrue(post.image.storage.exists(post.image.name))

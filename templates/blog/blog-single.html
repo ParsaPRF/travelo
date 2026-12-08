@@ -1,145 +1,159 @@
 {% extends 'base.html' %}
-{% load static %}
 
 {% block title %}{{ post.title }} - Travelo{% endblock %}
+{% block meta_description %}{{ post.excerpt_text|default:post.title }}{% endblock %}
 
 {% block content %}
-<div class="slider_area">
-    <div class="single_slider d-flex align-items-center slider_bg_1 overlay">
+<div class="slider_area blog_hero">
+    {# the cover of the post we are reading goes behind the title #}
+    <div class="single_slider d-flex align-items-center" style="background-image: url('{{ post.image_url }}');">
         <div class="container">
-            <div class="row align-items-center">
-                <div class="col-xl-12 col-md-12">
-                    <div class="slider_text text-center">
-                        <h3>{{ post.title }}</h3>
-                        <p>By {{ post.author.get_full_name|default:post.author.username }}</p>
-                    </div>
-                </div>
+            <div class="blog_hero_text blog_hero_single">
+                <h1>{{ post.title }}</h1>
+                <p>
+                    <a href="{% url 'website:index' %}">Home</a> /
+                    <a href="{% url 'blog:index' %}">Blog</a>
+                </p>
             </div>
         </div>
     </div>
 </div>
 
-<div class="popular_places_area section-gap">
+<div class="blog_page_area">
     <div class="container">
-        <div class="row">
+        <div class="row g-4">
             <div class="col-lg-8">
-                <div class="single_place mb-30">
-                    <div class="thumb">
-                        <img src="{{ post.image.url }}" alt="{{ post.title }}" loading="lazy" style="width: 100%; height: 400px; object-fit: cover;">
+                <article class="post_article">
+                    <div class="post_cover">
+                        <img src="{{ post.image_url }}" alt="{{ post.title }}">
                     </div>
-                    <div class="place_info mt-20">
-                        <div class="tags mb-10">
-                            {% for cat in post.category.all %}
-                            <a href="{% url 'blog:category' cat_name=cat.name %}" class="boxed-btn3" style="padding: 2px 10px; font-size: 12px;">{{ cat.name }}</a>
+                    <div class="post_body">
+                        {% with post_cats=post.category.all %}
+                        {% if post_cats %}
+                        <div class="blog_card_tags">
+                            {% for cat in post_cats %}
+                            <a href="{% url 'blog:category' cat_name=cat.name %}" class="badge blog_badge">{{ cat.name }}</a>
                             {% endfor %}
                         </div>
-                        <h3>{{ post.title }}</h3>
-                        <div class="rating_days d-flex justify-content-between mb-20">
-                            <span class="d-flex justify-content-center align-items-center">
-                                <i class="fa-regular fa-user"></i> {{ post.author.get_full_name|default:post.author.username }}
-                                &nbsp;&nbsp;
-                                <i class="fa-regular fa-calendar"></i> {{ post.published_date|date:"M d, Y" }}
-                            </span>
-                            <div class="days">
-                                <i class="fa-regular fa-eye"></i>
-                                <span>{{ post.counted_views }} Views</span>
-                            </div>
+                        {% endif %}
+                        {% endwith %}
+
+                        <div class="post_meta">
+                            <span><i class="fa-regular fa-user"></i>{{ post.author.get_full_name|default:post.author.username }}</span>
+                            <span><i class="fa-regular fa-calendar"></i>{{ post.published_date|date:"M d, Y" }}</span>
+                            <span><i class="fa-regular fa-eye"></i>{{ post.counted_views }} views</span>
+                            <span><i class="fa-regular fa-comment"></i>{{ comments|length }} comment{{ comments|length|pluralize }}</span>
                         </div>
+
+                        {# the editor stores html, so it goes out as is #}
                         <div class="post_content">
-                            {{ post.content|linebreaks }}
+                            {{ post.content|safe }}
                         </div>
-                    </div>
-                </div>
 
-                <!-- Post Navigation -->
-                <div class="row mt-30">
-                    <div class="col-lg-6">
-                        {% if prev_post %}
-                        <a href="{% url 'blog:single' pid=prev_post.id %}" class="boxed-btn4" style="display: inline-block;">
-                            <i class="fa-solid fa-angle-left"></i> Previous Post
-                        </a>
+                        {% with post_tags=post.tags.all %}
+                        {% if post_tags %}
+                        <div class="post_tags">
+                            <span class="post_tags_label">Tags:</span>
+                            {% for tag in post_tags %}
+                            <a href="{% url 'blog:tag' tag_name=tag.name %}" class="blog_tag">#{{ tag.name }}</a>
+                            {% endfor %}
+                        </div>
                         {% endif %}
+                        {% endwith %}
                     </div>
-                    <div class="col-lg-6 text-right">
-                        {% if next_post %}
-                        <a href="{% url 'blog:single' pid=next_post.id %}" class="boxed-btn4" style="display: inline-block;">
-                            Next Post <i class="fa-solid fa-angle-right"></i>
-                        </a>
-                        {% endif %}
-                    </div>
-                </div>
+                </article>
 
-                <!-- Comments -->
-                <div class="comments-area mt-30">
-                    <h3>Comments ({{ comments|length }})</h3>
+                <nav class="post_nav" aria-label="Post navigation">
+                    {% if prev_post %}
+                    <a href="{{ prev_post.get_absolute_url }}" class="post_nav_link">
+                        <span class="post_nav_label"><i class="fa-solid fa-angle-left me-1"></i>Previous post</span>
+                        <span class="post_nav_title">{{ prev_post.title }}</span>
+                    </a>
+                    {% endif %}
+                    {% if next_post %}
+                    <a href="{{ next_post.get_absolute_url }}" class="post_nav_link is_next">
+                        <span class="post_nav_label">Next post<i class="fa-solid fa-angle-right ms-1"></i></span>
+                        <span class="post_nav_title">{{ next_post.title }}</span>
+                    </a>
+                    {% endif %}
+                </nav>
+
+                <section class="comments_area mb-4">
+                    <h3 class="blog_section_title">Comments ({{ comments|length }})</h3>
                     {% for comment in comments %}
-                    <div class="comment-list mb-20" style="padding: 15px; background: #f8f9fa; border-radius: 5px;">
-                        <div class="d-flex justify-content-between">
-                            <h4>{{ comment.name }}</h4>
-                            <span>{{ comment.created_date|date:"M d, Y" }}</span>
+                    <div class="comment_item">
+                        <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="comment_avatar"><i class="fa-regular fa-user"></i></span>
+                                <div>
+                                    <h4>{{ comment.name }}</h4>
+                                    {% if comment.subject %}
+                                    <div class="comment_subject">{{ comment.subject }}</div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <span class="comment_date">{{ comment.created_date|date:"M d, Y" }}</span>
                         </div>
-                        <p class="mt-10"><strong>{{ comment.subject }}</strong></p>
-                        <p>{{ comment.message }}</p>
+                        <p class="comment_message">{{ comment.message|linebreaksbr }}</p>
                     </div>
                     {% empty %}
-                    <p>No comments yet. Be the first to comment!</p>
+                    <div class="blog_empty">
+                        <i class="fa-regular fa-comment-dots"></i>
+                        <p class="mb-0">No comments yet, be the first one.</p>
+                    </div>
                     {% endfor %}
-                </div>
+                </section>
 
-                <!-- Comment Form -->
-                <div class="comment-form mt-30">
-                    <h3>Leave a Comment</h3>
-                    <form action="{% url 'blog:single' pid=post.id %}" method="POST">
+                <section class="comment_form_area">
+                    <h3 class="blog_section_title">Leave a comment</h3>
+                    <p class="text-muted small mb-4">Your comment shows up after it gets approved.</p>
+
+                    {% if form.errors %}
+                    <div class="alert alert-danger" role="alert">
+                        <ul class="mb-0 ps-3">
+                            {% for field, errors in form.errors.items %}
+                            {% for error in errors %}
+                            <li>{{ error }}</li>
+                            {% endfor %}
+                            {% endfor %}
+                        </ul>
+                    </div>
+                    {% endif %}
+
+                    <form action="{% url 'blog:single' pid=post.id %}" method="post" class="comment_form">
                         {% csrf_token %}
-                        <input type="hidden" name="post" value="{{ post.id }}">
-                        <div class="row">
+                        <div class="row g-3">
                             <div class="col-md-6">
-                                <div class="input_field">
-                                    <input type="text" name="name" placeholder="Your Name" class="form-control">
-                                </div>
+                                <label class="form-label" for="comment_name">Your name</label>
+                                <input type="text" class="form-control" id="comment_name" name="name"
+                                       value="{{ form.name.value|default:'' }}" placeholder="Ali">
                             </div>
                             <div class="col-md-6">
-                                <div class="input_field">
-                                    <input type="email" name="email" placeholder="Email" class="form-control">
-                                </div>
+                                <label class="form-label" for="comment_email">Email</label>
+                                <input type="email" class="form-control" id="comment_email" name="email"
+                                       value="{{ form.email.value|default:'' }}" placeholder="you@example.com" required>
                             </div>
-                            <div class="col-md-12">
-                                <div class="input_field">
-                                    <input type="text" name="subject" placeholder="Subject" class="form-control">
-                                </div>
+                            <div class="col-12">
+                                <label class="form-label" for="comment_subject">Subject</label>
+                                <input type="text" class="form-control" id="comment_subject" name="subject"
+                                       value="{{ form.subject.value|default:'' }}" placeholder="Short subject">
                             </div>
-                            <div class="col-md-12">
-                                <div class="input_field">
-                                    <textarea name="message" rows="5" placeholder="Your Message" class="form-control"></textarea>
-                                </div>
+                            <div class="col-12">
+                                <label class="form-label" for="comment_message">Message</label>
+                                <textarea class="form-control" id="comment_message" name="message" rows="5"
+                                          placeholder="What do you think?" required>{{ form.message.value|default:'' }}</textarea>
                             </div>
-                            <div class="col-md-12">
-                                <button type="submit" class="boxed-btn4">Post Comment</button>
+                            <div class="col-12">
+                                <button type="submit" class="btn btn-brand px-4">Post comment</button>
                             </div>
                         </div>
                     </form>
-                </div>
+                </section>
             </div>
-            <div class="col-lg-4">
-                <!-- Search -->
-                <div class="single_widget mb-30">
-                    <h3 class="footer_title">Search</h3>
-                    <form action="{% url 'blog:search' %}" method="GET" class="search_form">
-                        <input type="text" name="s" placeholder="Search">
-                        <button type="submit"><i class="fa-solid fa-magnifying-glass"></i></button>
-                    </form>
-                </div>
 
-                <!-- Categories -->
-                <div class="single_widget mb-30">
-                    <h3 class="footer_title">Categories</h3>
-                    <ul>
-                        {% for cat in post.category.all %}
-                        <li><a href="{% url 'blog:category' cat_name=cat.name %}">{{ cat.name }}</a></li>
-                        {% endfor %}
-                    </ul>
-                </div>
-            </div>
+            <aside class="col-lg-4">
+                {% include 'blog/blog-sidebar.html' %}
+            </aside>
         </div>
     </div>
 </div>

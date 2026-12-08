@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.contrib.auth.models import User
 from django.db import models
 from django.urls import reverse
@@ -16,7 +17,7 @@ class Category(models.Model):
 
 
 class Post(models.Model):
-    image = models.ImageField(upload_to='blog/', default='blog/default.jpg')
+    image = models.ImageField(upload_to='blog/', blank=True, null=True)
     author = models.ForeignKey(User, on_delete=models.SET_NULL, null=True)
     title = models.CharField(max_length=255)
     content = models.TextField()
@@ -44,6 +45,14 @@ class Post(models.Model):
         if not self.status or not self.published_date:
             return False
         return self.published_date <= timezone.now()
+
+    @property
+    def image_url(self):
+        # posts without a cover picture need something to show as well,
+        # otherwise the template builds a link to a file that is not there
+        if self.image:
+            return self.image.url
+        return '{}img/blog/placeholder.jpg'.format(settings.STATIC_URL)
 
     def snippets(self):
         return self.content[:100] + '...'

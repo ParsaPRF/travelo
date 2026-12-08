@@ -1,0 +1,26 @@
+{% load blog_tags %}
+<div class="blog_sidebar">
+    <div class="single_widget">
+        <h3 class="footer_title">Search</h3>
+        <form action="{% url 'blog:search' %}" method="get" role="search">
+            <div class="input-group">
+                <label class="visually-hidden" for="blog_search_input">Search posts</label>
+                <input type="search" class="form-control" id="blog_search_input" name="s"
+                       placeholder="Search posts" value="{{ query|default:'' }}">
+                <button class="btn btn-brand" type="submit" aria-label="Search">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <div class="single_widget">
+        <h3 class="footer_title">Categories</h3>
+        {% postcategories %}
+    </div>
+
+    <div class="single_widget">
+        <h3 class="footer_title">Recent Posts</h3>
+        {% latestposts 3 %}
+    </div>
+</div>

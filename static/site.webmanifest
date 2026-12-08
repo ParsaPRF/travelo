@@ -1,0 +1,21 @@
+{
+  "name": "Travelo",
+  "short_name": "Travelo",
+  "description": "A small travel blog about the places we visited and the routes we took.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#040E27",
+  "theme_color": "#040E27",
+  "icons": [
+    {
+      "src": "/static/img/favicon-180.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "/static/img/favicon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

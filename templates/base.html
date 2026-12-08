@@ -1,13 +1,22 @@
 {% load static %}
+{% load website_tags %}
 <!doctype html>
 <html lang="en">
 
 <head>
     <meta charset="utf-8">
     <title>{% block title %}Travelo - Travel & Tourism{% endblock %}</title>
-    <meta name="description" content="">
+    <meta name="description" content="{% block meta_description %}Travelo is a small travel blog about the places we visited, the routes we took and what we would do differently next time.{% endblock %}">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <link rel="shortcut icon" type="image/x-icon" href="{% static 'img/favicon.png' %}">
+
+    <!-- the old favicon.png was the whole 138x41 logo, so the browser squeezed
+         the text into the tab. these are real square icons now -->
+    <link rel="icon" href="{% static 'img/favicon.ico' %}" sizes="any">
+    <link rel="icon" type="image/png" sizes="32x32" href="{% static 'img/favicon-32.png' %}">
+    <link rel="icon" type="image/png" sizes="48x48" href="{% static 'img/favicon-48.png' %}">
+    <link rel="apple-touch-icon" sizes="180x180" href="{% static 'img/favicon-180.png' %}">
+    <link rel="manifest" href="{% static 'site.webmanifest' %}">
+    <meta name="theme-color" content="#040E27">
 
     <link rel="stylesheet" href="{% static 'css/fontawesome-all.min.css' %}" fetchpriority="high">
     <link rel="stylesheet" href="{% static 'css/style.css' %}" fetchpriority="high">
@@ -20,6 +29,11 @@
         <link rel="stylesheet" href="{% static 'css/glightbox.min.css' %}">
         <link rel="stylesheet" href="{% static 'css/aos.css' %}">
     </noscript>
+
+    <!-- our own fixes, they have to come after style.css -->
+    <link rel="stylesheet" href="{% static 'css/travelo-custom.css' %}">
+    <link rel="stylesheet" href="{% static 'css/blog.css' %}">
+    <link rel="stylesheet" href="{% static 'css/home.css' %}">
     {% block extra_css %}{% endblock %}
 </head>
 
@@ -134,12 +148,12 @@
                         <div class="footer_widget">
                             <h3 class="footer_title">Popular destination</h3>
                             <ul class="links double_links">
-                                <li><a href="#">Indonesia</a></li>
-                                <li><a href="#">America</a></li>
-                                <li><a href="#">India</a></li>
-                                <li><a href="#">Switzerland</a></li>
-                                <li><a href="#">Italy</a></li>
-                                <li><a href="#">Canada</a></li>
+                                {% footer_destinations as footer_destinations %}
+                                {% for destination in footer_destinations %}
+                                <li><a href="{{ destination.url }}">{{ destination.name }}</a></li>
+                                {% empty %}
+                                <li><a href="{% url 'blog:index' %}">Blog</a></li>
+                                {% endfor %}
                             </ul>
                         </div>
                     </div>
@@ -178,8 +192,12 @@
         <div class="modal-dialog modal-dialog-centered" role="document">
             <div class="modal-content">
                 <div class="serch_form">
-                    <input type="text" placeholder="Search">
-                    <button type="submit">search</button>
+                    <!-- this used to be a dead input with no form around it, now it
+                         really goes to the blog search view -->
+                    <form action="{% url 'blog:search' %}" method="get" role="search">
+                        <input type="text" name="s" placeholder="Search places or posts" aria-label="Search">
+                        <button type="submit">search</button>
+                    </form>
                 </div>
             </div>
         </div>

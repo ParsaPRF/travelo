@@ -115,3 +115,35 @@ class FeedTests(PostFactoryMixin, TestCase):
         body = response.content.decode()
         self.assertIn(post.get_absolute_url(), body)
         self.assertIn('/blog/rss/feed/', body)
+
+
+class PostCoverTests(PostFactoryMixin, TestCase):
+    def test_post_without_a_cover_gets_the_placeholder(self):
+        post = self.make_post()
+        self.assertTrue(post.image_url.endswith('img/blog/placeholder.jpg'))
+
+    def test_post_with_a_cover_uses_the_media_file(self):
+        post = self.make_post()
+        post.image.name = 'blog/example.jpg'
+        self.assertTrue(post.image_url.endswith('media/blog/example.jpg'))
+
+    def test_list_page_does_not_link_to_a_missing_cover(self):
+        # the old template used post.image.url and every card was a 404
+        self.make_post(title='No cover')
+        response = self.client.get(reverse('blog:index'))
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn('/media/blog/default.jpg', response.content.decode())
+
+
+class ExcerptTests(TestCase):
+    def test_html_tags_are_stripped(self):
+        from blog.views import excerpt
+
+        result = excerpt('<p>Hello</p><p>world</p>', word_limit=5)
+        self.assertEqual(result, 'Hello world')
+
+    def test_long_text_is_cut(self):
+        from blog.views import excerpt
+
+        result = excerpt('one two three four five six', word_limit=3)
+        self.assertEqual(result, 'one two three ...')
