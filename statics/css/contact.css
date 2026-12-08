@@ -1,0 +1,176 @@
+/* Contact page.
+   The form used to rely on the Bootstrap defaults alone, so the fields sat
+   flush against each other, the captcha image and its input came out of the
+   widget unstyled, and the button was glued right under them. Everything here
+   is scoped to the contact page so nothing else moves. */
+
+.contact_form_area {
+  background: #F7FAFD;
+  border-bottom: 1px solid #eef1f5; }
+
+.contact_form_area .section_title {
+  margin-bottom: 45px; }
+
+/* the white panel that holds the fields */
+.contact_card {
+  background: #fff;
+  border: 1px solid #eef1f5;
+  border-radius: 14px;
+  padding: 44px 44px 38px;
+  box-shadow: 0 20px 45px rgba(4, 14, 39, 0.06); }
+
+.contact_form .input_field {
+  display: flex;
+  flex-direction: column; }
+
+.contact_form .form-label {
+  font-size: 14px;
+  font-weight: 500;
+  color: #040E27;
+  margin-bottom: 9px; }
+
+.contact_form .req {
+  color: #FF4A52; }
+
+/* style.css sets --bs-border-color to the brand orange, which is fine for the
+   heavy blocks but too loud for a plain field, so the inputs get their own */
+.contact_form .form-control {
+  height: 54px;
+  padding: 0 18px;
+  font-size: 15px;
+  color: #040E27;
+  background-color: #fff;
+  border: 1px solid #dfe6ed;
+  border-radius: 8px;
+  box-shadow: none; }
+  .contact_form .form-control:hover {
+    border-color: #cbd6e2; }
+  .contact_form .form-control:focus {
+    background-color: #fff;
+    border-color: #1EC6B6;
+    box-shadow: 0 0 0 4px rgba(30, 198, 182, 0.12); }
+  .contact_form .form-control::placeholder {
+    color: #9aa3ac;
+    opacity: 1; }
+
+.contact_form textarea.form-control {
+  height: auto;
+  min-height: 160px;
+  padding: 15px 18px;
+  line-height: 1.65;
+  resize: vertical; }
+
+/* the captcha widget renders the image, a hidden key and a text input as
+   siblings, so it needs a row of its own to sit next to the picture */
+.contact_form .captcha_row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px; }
+
+.contact_form .captcha_row img.captcha {
+  display: block;
+  width: 160px;
+  height: 54px;
+  object-fit: contain;
+  background: #fff;
+  border: 1px solid #dfe6ed;
+  border-radius: 8px; }
+
+.contact_form .captcha_row #id_captcha_1 {
+  width: 190px;
+  letter-spacing: 2px; }
+
+/* red border on the field that failed the server side validation */
+.contact_form .has_error .form-control {
+  border-color: #e0363f; }
+  .contact_form .has_error .form-control:focus {
+    box-shadow: 0 0 0 4px rgba(224, 54, 63, 0.12); }
+
+.contact_form .form_hint {
+  margin: 9px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #7A838B; }
+
+.contact_form .field_error {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #e0363f; }
+
+.contact_form .form_alert {
+  background: #fff3f3;
+  border: 1px solid #ffd6d6;
+  border-radius: 8px;
+  padding: 12px 18px;
+  margin-bottom: 24px; }
+  .contact_form .form_alert p {
+    margin: 0;
+    font-size: 14px;
+    color: #b52831; }
+
+.contact_form .submit_row {
+  text-align: center;
+  margin-top: 6px; }
+
+.contact_form .submit_btn {
+  min-width: 220px; }
+  .contact_form .submit_btn:focus-visible {
+    outline: 2px solid #040E27;
+    outline-offset: 3px; }
+
+@media (max-width: 575px) {
+  .contact_card {
+    padding: 26px 20px 24px;
+    border-radius: 12px; }
+  .contact_form_area .section_title {
+    margin-bottom: 32px; }
+  .contact_form .captcha_row #id_captcha_1 {
+    width: 100%; }
+  .contact_form .submit_btn {
+    width: 100%;
+    min-width: 0; } }
+
+/* the address / phone / email strip under the form */
+.contact_info_area {
+  padding-top: 90px;
+  padding-bottom: 90px; }
+  @media (max-width: 767px) {
+    .contact_info_area {
+      padding-top: 60px;
+      padding-bottom: 60px; } }
+  .contact_info_area .section_title {
+    margin-bottom: 50px; }
+
+.contact_info_card {
+  height: 100%;
+  background: #fff;
+  border: 1px solid #eef1f5;
+  border-radius: 12px;
+  padding: 34px 26px 30px; }
+  .contact_info_card .icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 64px;
+    height: 64px;
+    margin: 0 auto 18px;
+    border-radius: 50%;
+    background: rgba(30, 198, 182, 0.1);
+    color: #1EC6B6;
+    font-size: 24px; }
+  .contact_info_card h3 {
+    font-size: 20px;
+    font-weight: 500;
+    color: #040E27;
+    margin-bottom: 8px; }
+  .contact_info_card p {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.7;
+    color: #7A838B; }
+    .contact_info_card p a {
+      color: #7A838B; }
+      .contact_info_card p a:hover {
+        color: #1EC6B6; }

@@ -3,6 +3,10 @@
 
 {% block title %}Contact - Travelo{% endblock %}
 
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/contact.css' %}">
+{% endblock %}
+
 {% block content %}
 <div class="slider_area">
     <div class="single_slider d-flex align-items-center slider_bg_1 overlay">
@@ -23,58 +27,86 @@
     <div class="container">
         <div class="row justify-content-center">
             <div class="col-lg-8">
-                <div class="section_title text-center mb_70">
+                <div class="section_title text-center">
                     <h3>Send Us A Message</h3>
                     <p>Feel free to contact us for any inquiries</p>
                 </div>
-                <form action="{% url 'website:contact' %}" method="POST">
-                    {% csrf_token %}
-                    <div class="row">
-                        <div class="col-md-6">
-                            <div class="input_field">
-                                <input type="text" name="name" placeholder="Your Name" class="form-control">
-                            </div>
-                        </div>
-                        <div class="col-md-6">
-                            <div class="input_field">
-                                <input type="email" name="email" placeholder="Email Address" class="form-control" required>
-                            </div>
-                        </div>
-                        <div class="col-md-12">
-                            <div class="input_field">
-                                <input type="text" name="subject" placeholder="Subject" class="form-control">
-                            </div>
-                        </div>
-                        <div class="col-md-12">
-                            <div class="input_field">
-                                <textarea name="message" rows="5" placeholder="Your Message" class="form-control" required></textarea>
-                            </div>
-                        </div>
-                        <div class="col-md-12">
-                            <div class="input_field">
-                                {{ form.captcha }}
-                            </div>
-                        </div>
-                        <div class="col-md-12">
-                            <button type="submit" class="boxed-btn4">Send Message</button>
-                        </div>
-                    </div>
-                </form>
-                {% if form.errors %}
-                <div class="alert alert-danger mt-3">
-                    {% for field in form %}
-                        {% for error in field.errors %}
+
+                <div class="contact_card">
+                    <form action="{% url 'website:contact' %}" method="POST" class="contact_form">
+                        {% csrf_token %}
+
+                        {% if form.non_field_errors %}
+                        <div class="form_alert">
+                            {% for error in form.non_field_errors %}
                             <p>{{ error }}</p>
-                        {% endfor %}
-                    {% endfor %}
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+
+                        <div class="row g-3 g-lg-4">
+                            <div class="col-md-6">
+                                <div class="input_field{% if form.name.errors %} has_error{% endif %}">
+                                    <label class="form-label" for="{{ form.name.id_for_label }}">Name</label>
+                                    {{ form.name }}
+                                    {% for error in form.name.errors %}
+                                    <p class="field_error">{{ error }}</p>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="input_field{% if form.email.errors %} has_error{% endif %}">
+                                    <label class="form-label" for="{{ form.email.id_for_label }}">Email <span class="req">*</span></label>
+                                    {{ form.email }}
+                                    {% for error in form.email.errors %}
+                                    <p class="field_error">{{ error }}</p>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                            <div class="col-12">
+                                <div class="input_field{% if form.subject.errors %} has_error{% endif %}">
+                                    <label class="form-label" for="{{ form.subject.id_for_label }}">Subject</label>
+                                    {{ form.subject }}
+                                    {% for error in form.subject.errors %}
+                                    <p class="field_error">{{ error }}</p>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                            <div class="col-12">
+                                <div class="input_field{% if form.message.errors %} has_error{% endif %}">
+                                    <label class="form-label" for="{{ form.message.id_for_label }}">Message <span class="req">*</span></label>
+                                    {{ form.message }}
+                                    {% for error in form.message.errors %}
+                                    <p class="field_error">{{ error }}</p>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                            <div class="col-12">
+                                <div class="input_field{% if form.captcha.errors %} has_error{% endif %}">
+                                    <label class="form-label" for="{{ form.captcha.id_for_label }}">Verification <span class="req">*</span></label>
+                                    <div class="captcha_row">
+                                        {{ form.captcha }}
+                                    </div>
+                                    <p class="form_hint">Type the characters shown in the picture.</p>
+                                    {% for error in form.captcha.errors %}
+                                    <p class="field_error">{{ error }}</p>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                            <div class="col-12">
+                                <div class="submit_row">
+                                    <button type="submit" class="boxed-btn4 submit_btn">Send Message</button>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
                 </div>
-                {% endif %}
             </div>
         </div>
     </div>
 </div>
 
-<div class="popular_destination_area">
+<div class="popular_destination_area contact_info_area">
     <div class="container">
         <div class="row justify-content-center">
             <div class="col-lg-6">
@@ -83,32 +115,32 @@
                 </div>
             </div>
         </div>
-        <div class="row">
+        <div class="row g-4">
             <div class="col-lg-4 col-md-6">
-                <div class="single_travel text-center">
+                <div class="contact_info_card text-center">
                     <div class="icon">
-                        <i class="fa-solid fa-location-dot" style="font-size: 40px; color: #1EC6B6;"></i>
+                        <i class="fa-solid fa-location-dot"></i>
                     </div>
                     <h3>Address</h3>
                     <p>5th flora, 700/D kings road, green lane New York-1782</p>
                 </div>
             </div>
             <div class="col-lg-4 col-md-6">
-                <div class="single_travel text-center">
+                <div class="contact_info_card text-center">
                     <div class="icon">
-                        <i class="fa-solid fa-phone" style="font-size: 40px; color: #1EC6B6;"></i>
+                        <i class="fa-solid fa-phone"></i>
                     </div>
                     <h3>Phone</h3>
-                    <p>+10 367 826 2567</p>
+                    <p><a href="tel:+103678262567">+10 367 826 2567</a></p>
                 </div>
             </div>
             <div class="col-lg-4 col-md-6">
-                <div class="single_travel text-center">
+                <div class="contact_info_card text-center">
                     <div class="icon">
-                        <i class="fa-solid fa-envelope" style="font-size: 40px; color: #1EC6B6;"></i>
+                        <i class="fa-solid fa-envelope"></i>
                     </div>
                     <h3>Email</h3>
-                    <p>contact@travelo.com</p>
+                    <p><a href="mailto:contact@travelo.com">contact@travelo.com</a></p>
                 </div>
             </div>
         </div>

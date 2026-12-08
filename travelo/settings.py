@@ -174,6 +174,11 @@ MULTI_CAPTCHA_ADMIN = {
     'engine': 'simple-captcha',
 }
 
+# the 120x40 default captcha looks tiny next to the 54px tall inputs on the
+# contact form, so it is generated a little bigger
+CAPTCHA_IMAGE_SIZE = (160, 56)
+CAPTCHA_FONT_SIZE = 32
+
 # robots.txt + sitemap.xml
 ROBOTS_USE_HOST = True
 ROBOTS_USE_SITEMAP = True
