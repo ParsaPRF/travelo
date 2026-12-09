@@ -46,7 +46,8 @@ CSRF_TRUSTED_ORIGINS = [
 ]
 
 # real mail on the server; without SMTP credentials mails are only printed
-if os.environ.get('EMAIL_HOST') and os.environ.get('EMAIL_HOST_USER'):
+if (os.environ.get('EMAIL_HOST') and os.environ.get('EMAIL_HOST_USER')
+        and not os.environ.get('GOOGLE_REFRESH_TOKEN')):
     EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
 
 # static files get collected into STATIC_ROOT and served by whitenoise

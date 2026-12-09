@@ -213,5 +213,15 @@ EMAIL_USE_SSL = env_bool('EMAIL_USE_SSL', False)
 EMAIL_TIMEOUT = int(os.environ.get('EMAIL_TIMEOUT', '15'))
 DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'no-reply@localhost')
 
+# Gmail over the API, for hosts that block the outgoing smtp ports. The refresh
+# token is the switch, see travelo/email_backend.py.
+GOOGLE_CLIENT_ID = os.environ.get('GOOGLE_CLIENT_ID', '')
+GOOGLE_CLIENT_SECRET = os.environ.get('GOOGLE_CLIENT_SECRET', '')
+GOOGLE_REFRESH_TOKEN = os.environ.get('GOOGLE_REFRESH_TOKEN', '')
+GMAIL_SENDER = os.environ.get('GMAIL_SENDER', '')
+
+if GOOGLE_REFRESH_TOKEN:
+    EMAIL_BACKEND = 'travelo.email_backend.GmailApiBackend'
+
 # Password reset links stay valid for one day instead of Django's three
 PASSWORD_RESET_TIMEOUT = 60 * 60 * 24

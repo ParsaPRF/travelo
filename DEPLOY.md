@@ -181,6 +181,50 @@ or Gmail with an app password. If a Gmail app password was ever committed to the
 repository, revoke it in the Google account and generate a new one, it stays
 readable in the git history forever.
 
+### When the host blocks the smtp ports
+
+Password reset looks like it works and then no mail arrives, because the host
+filters the outgoing 25, 465 and 587. Gmail only listens on 465 and 587, so an
+app password cannot help there either. Check it before blaming Django:
+
+```bash
+python3 - <<'PY'
+import socket
+for port in (25, 465, 587):
+    try:
+        socket.create_connection(('smtp.gmail.com', port), timeout=8).close()
+        print(port, 'open')
+    except OSError:
+        print(port, 'blocked')
+PY
+```
+
+Two ways out:
+
+- another provider that accepts **port 2525** (SMTP2GO, Brevo, SendGrid and
+  Postmark all do), which is the same settings block as above with
+  `EMAIL_PORT=2525`;
+- or the **Gmail API**, which goes over https and is what `travelo/email_backend.py`
+  implements. It switches on by itself as soon as `GOOGLE_REFRESH_TOKEN` is in the
+  environment, no `EMAIL_BACKEND` needed:
+
+```ini
+GOOGLE_CLIENT_ID=....apps.googleusercontent.com
+GOOGLE_CLIENT_SECRET=...
+GOOGLE_REFRESH_TOKEN=...
+GMAIL_SENDER=no-reply@theparsafatholahi.ir   # optional, defaults to the account
+DEFAULT_FROM_EMAIL=travelo <no-reply@theparsafatholahi.ir>
+```
+
+Get the refresh token once, on your own machine, with
+`python3 deploy/gmail_oauth.py CLIENT_ID CLIENT_SECRET`; the docstring in that
+file lists the four clicks in the Google Cloud console. It asks for the
+`gmail.send` scope only.
+
+Running your own mail server on the VPS is not a way out. Receiving works, but
+sending needs outbound port 25 (blocked), and a fresh VPS IP with no reverse DNS
+plus a domain with no SPF or DKIM lands in spam even when the port is open.
+
 ## Backups
 
 A daily cron entry in cPanel is enough for this site:
