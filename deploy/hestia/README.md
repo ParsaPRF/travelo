@@ -118,8 +118,9 @@ after it, the service is `enabled`.
 
 ## 9. Mail
 
-The password reset link is the only mail the site sends, and it has to leave the
-server. This VPS has the outgoing SMTP ports blocked (587 and 465 time out), so
+The site sends two mails: the password reset link and the six digit code that
+finishes a signup, so a working mail path is not optional. This VPS has the
+outgoing SMTP ports blocked (587 and 465 time out), so
 the SMTP backend is not an option here and mail goes through the Gmail API over
 https instead, see `travelo/email_backend.py`.
 
