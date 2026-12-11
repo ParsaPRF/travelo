@@ -29,7 +29,13 @@ if not ALLOWED_HOSTS:
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 SECURE_SSL_REDIRECT = os.environ.get('DJANGO_SECURE_SSL_REDIRECT', 'True') == 'True'
 SECURE_HSTS_SECONDS = int(os.environ.get('DJANGO_HSTS_SECONDS', '31536000'))
-SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+# Every subdomain of this domain has to serve a valid certificate while this is
+# on, a browser that has seen the header will refuse plain http there for the
+# whole max-age. Keep it on when they do; turn it off before adding a new
+# subdomain that is not on https yet.
+SECURE_HSTS_INCLUDE_SUBDOMAINS = (
+    os.environ.get('DJANGO_HSTS_INCLUDE_SUBDOMAINS', 'True') == 'True'
+)
 SECURE_CONTENT_TYPE_NOSNIFF = True
 SECURE_REFERRER_POLICY = 'strict-origin-when-cross-origin'
 

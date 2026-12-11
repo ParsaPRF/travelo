@@ -47,15 +47,21 @@ That creates `parsa_travelo` and the matching user, and `.env` points at it with
 ## 4. .env
 
 Copy `.env.example`, fill it in, `chmod 600`. Apart from the usual secret key and
-host list, two settings matter here:
+host list, these settings matter here:
 
 ```ini
 DJANGO_SECURE_SSL_REDIRECT=False   # Hestia already redirects http to https
-DJANGO_HSTS_SECONDS=0              # and sends the HSTS header itself
+
+# 0 while the certificate is not issued yet. Hestia's own HSTS include stays
+# empty unless the panel is told otherwise, so the app sends the header: once
+# every subdomain answers https, put half a year here.
+DJANGO_HSTS_SECONDS=15552000
+DJANGO_HSTS_INCLUDE_SUBDOMAINS=True
 ```
 
 Leaving Django's own redirect on while Hestia also redirects is how you get a
-redirect loop, and duplicating HSTS is noise.
+redirect loop. The proxy sets `X-Forwarded-Proto`, so `SECURE_PROXY_SSL_HEADER`
+sees https and the HSTS header only goes out over https, as it should.
 
 ## 5. First run
 

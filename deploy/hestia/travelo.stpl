@@ -30,12 +30,15 @@ server {
 		expires 30d;
 		access_log off;
 		add_header Cache-Control "public";
+		add_header X-Content-Type-Options "nosniff" always;
 	}
 
 	location /media/ {
 		alias /home/parsa/travelo/media/;
 		expires 7d;
 		access_log off;
+		# a .svg or a .html in an upload is not something to render inline
+		add_header X-Content-Type-Options "nosniff" always;
 	}
 
 	location / {
