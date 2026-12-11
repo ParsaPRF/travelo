@@ -146,6 +146,48 @@ su -s /bin/bash parsa -c "cd /home/parsa/travelo && \
   Publishing the app (status *In production*, no verification needed for the
   single `gmail.send` scope) keeps it valid.
 
+## 10. Hardening
+
+Pieces that cost nothing at runtime: no new dependency, no extra request, and
+the site answers exactly as before for a person.
+
+```bash
+# per IP limit on POSTs, the zone lives in the http block
+install -m 644 deploy/hestia/nginx-security.conf /etc/nginx/conf.d/travelo-security.conf
+install -m 644 deploy/hestia/travelo.tpl deploy/hestia/travelo.stpl \
+    /usr/local/hestia/data/templates/web/nginx/php-fpm/
+v-rebuild-web-domain parsa theparsafatholahi.ir
+nginx -t && systemctl reload nginx
+
+# log walkers
+install -m 644 deploy/hestia/fail2ban/filter.d/travelo-http.conf /etc/fail2ban/filter.d/
+install -m 644 deploy/hestia/fail2ban/jail.d/travelo-http.conf /etc/fail2ban/jail.d/
+fail2ban-client reload
+```
+
+- **Throttle.** `limit_req` on `location /` in both templates counts only POSTs
+  (the map in `nginx-security.conf` gives GETs an empty key, nginx skips those
+  before the accounting): 20 a minute per IP on average, burst of 10, and the
+  answer is 429, not nginx's default 503. Login, signup, the contact form and
+  the reset mail are the expensive ones, hashing a password or sending through
+  the Gmail API; a script spraying passwords gets three a minute.
+- **Headers.** The templates add `Permissions-Policy` and
+  `X-Permitted-Cross-Domain-Policies` because Django has no setting for those.
+  Everything else (HSTS, nosniff, referrer policy, frame options, COOP) is
+  already sent by the app.
+- **fail2ban.** 25 requests that end in 400, 403, 404 or 429 in ten minutes
+  puts the IP in Hestia's WEB chain for an hour. A broken image is a 404 too,
+  so the threshold is high enough for people and far below what a scanner does.
+- **robots.txt.** Migration `website/0004_disallow_private_paths` adds
+  `/admin/`, `/accounts/`, `/summernote/` and `/captcha/` to the `User-agent: *`
+  rule. This is a request to good crawlers, not a lock: the captcha on the
+  admin, the throttle above and fail2ban are the actual protections.
+- **Not done on purpose.** No CSP: the summernote editor and the Django admin
+  build their pages inline and a strict policy would need nonces wired through
+  every template for very little gain on a site with no user generated
+  JavaScript. No 2FA either; that needs a dependency and a place to store the
+  secret, the admin already has a captcha behind a login.
+
 ## Notes for this server
 
 - The gunicorn socket is `/run/travelo/gunicorn.sock`, owned by `parsa:www-data`

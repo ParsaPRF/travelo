@@ -13,6 +13,11 @@ server {
 
 	include %home%/%user%/conf/web/%domain%/nginx.forcessl.conf*;
 
+	# Not Django settings, so nginx adds them. The rest of the security headers
+	# (HSTS, nosniff, referrer policy, frame options) come from the app itself.
+	add_header Permissions-Policy "geolocation=(), microphone=(), camera=()" always;
+	add_header X-Permitted-Cross-Domain-Policies "none" always;
+
 	location ~ /\.(?!well-known\/) {
 		deny all;
 		return 404;
@@ -32,6 +37,9 @@ server {
 	}
 
 	location / {
+		# the zone and the map live in /etc/nginx/conf.d/travelo-security.conf,
+		# this only counts POSTs and only per IP
+		limit_req zone=travelo_post burst=10 nodelay;
 		proxy_pass http://unix:/run/travelo/gunicorn.sock;
 		proxy_set_header Host $host;
 		proxy_set_header X-Real-IP $remote_addr;
