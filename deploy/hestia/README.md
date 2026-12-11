@@ -109,6 +109,13 @@ Two things about this step:
 APP_DIR=/home/parsa/travelo SERVICE=travelo deploy.sh
 ```
 
+Ubuntu's `unattended-upgrades` is enabled and `apt-daily` installs the
+`-security` and `-updates` pockets on its own, so a CVE in a library does not
+wait for the next time anyone looks at the server. When `/var/run/reboot-required`
+shows up (usually a kernel or `dbus`), reboot at a quiet moment and check that
+the site comes back; it is a few seconds of downtime and nothing needs doing
+after it, the service is `enabled`.
+
 ## 9. Mail
 
 The password reset link is the only mail the site sends, and it has to leave the
@@ -184,6 +191,17 @@ fail2ban-client reload
 - **fail2ban.** 25 requests that end in 400, 403, 404 or 429 in ten minutes
   puts the IP in Hestia's WEB chain for an hour. A broken image is a 404 too,
   so the threshold is high enough for people and far below what a scanner does.
+  Two details are easy to lose an hour to:
+  - fail2ban removes the timestamp from the line before it runs the regex, so
+    the date brackets arrive empty (`1.2.3.4 - - [] "GET ..."`). Writing
+    `\[[^\]]+\]` in the filter matches nothing and fails silently.
+  - The server's own probes come from its public address, which is in
+    `ignoreip` in the jail; without it a deploy check or an uptime curl can
+    ban the box from its own site for an hour.
+  Check it with `fail2ban-regex /var/log/nginx/domains/DOMAIN.log travelo-http`
+  (watch the `matched` number) and, live, by appending 30 `404` lines with a
+  reserved address such as `203.0.113.9` and watching
+  `fail2ban-client status travelo-http`.
 - **robots.txt.** Migration `website/0004_disallow_private_paths` adds
   `/admin/`, `/accounts/`, `/summernote/` and `/captcha/` to the `User-agent: *`
   rule. This is a request to good crawlers, not a lock: the captcha on the
@@ -193,6 +211,40 @@ fail2ban-client reload
   every template for very little gain on a site with no user generated
   JavaScript. No 2FA either; that needs a dependency and a place to store the
   secret, the admin already has a captcha behind a login.
+
+### SSH, keys only
+
+With the password login open, `/var/log/auth.log` took about 3000 wrong
+passwords a day. The server now accepts keys only:
+
+```bash
+# on your machine, once
+ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519_vps -C "you@travelo-vps"
+ssh-copy-id -i ~/.ssh/id_ed25519_vps.pub root@SERVER
+
+# on the server, as root
+install -m 644 deploy/hestia/sshd-hardening.conf \
+    /etc/ssh/sshd_config.d/00-travelo-hardening.conf
+sshd -t && systemctl restart ssh
+```
+
+Two things are easy to get wrong here:
+
+- The file must sort **before** `50-cloud-init.conf`. sshd keeps the first
+  value it reads and the cloud image drop-in turns password logins back on;
+  `99-` does not win over `50-`, `00-` does.
+- Keep a way in before restarting sshd: run
+
+  ```bash
+  systemd-run --on-active=600 --unit=ssh-rollback /root/ssh-rollback.sh
+  ```
+
+  where the script deletes the drop-in and restarts ssh, unless
+  `/root/ssh-rollback.cancel` exists. Then test a fresh key login and a
+  password login that must fail, and only then cancel the timer.
+
+The Hestia panel on 8083 keeps its own password login, so a lost key is not a
+lost server, the panel can add another one.
 
 ## Notes for this server
 
