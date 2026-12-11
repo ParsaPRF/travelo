@@ -103,6 +103,49 @@ Two things about this step:
 APP_DIR=/home/parsa/travelo SERVICE=travelo deploy.sh
 ```
 
+## 9. Mail
+
+The password reset link is the only mail the site sends, and it has to leave the
+server. This VPS has the outgoing SMTP ports blocked (587 and 465 time out), so
+the SMTP backend is not an option here and mail goes through the Gmail API over
+https instead, see `travelo/email_backend.py`.
+
+Get the credentials once, on your own machine, because the flow needs a browser:
+
+```bash
+python3 deploy/gmail_oauth.py CLIENT_ID CLIENT_SECRET
+```
+
+Before that, in <https://console.cloud.google.com>: enable the Gmail API, create
+an OAuth client of type *Desktop app*, and add your own address as a test user
+on the consent screen. The script prints the three lines to paste into `.env` on
+the server:
+
+```ini
+GOOGLE_CLIENT_ID=...apps.googleusercontent.com
+GOOGLE_CLIENT_SECRET=...
+GOOGLE_REFRESH_TOKEN=1//...
+```
+
+Then restart and check that it really sends:
+
+```bash
+systemctl restart travelo
+su -s /bin/bash parsa -c "cd /home/parsa/travelo && \
+  .venv/bin/python manage.py sendtestemail you@example.com --settings=travelo.setting.prod"
+```
+
+- `GOOGLE_REFRESH_TOKEN` is the switch: when it is set, `settings.py` picks the
+  Gmail API backend and the SMTP settings are ignored.
+- The token only asks for the `gmail.send` scope, so it can send as the account
+  and nothing else. That also means the API cannot list the mailbox, so a 403
+  from `users/me/messages` is expected and says nothing about delivery.
+- `deploy/set-mail.sh` only makes sense on hosts where SMTP works; it is not
+  used here.
+- A test user on the consent screen makes the refresh token expire after 7 days.
+  Publishing the app (status *In production*, no verification needed for the
+  single `gmail.send` scope) keeps it valid.
+
 ## Notes for this server
 
 - The gunicorn socket is `/run/travelo/gunicorn.sock`, owned by `parsa:www-data`
