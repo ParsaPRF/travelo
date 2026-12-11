@@ -10,6 +10,10 @@ urlpatterns = [
     path('logout/', views.logout_view, name='logout'),
     path('signup/', views.signup_view, name='signup'),
 
+    # the account is only created when the code from the mail comes back
+    path('signup/verify/', views.verify_email_view, name='verify_email'),
+    path('signup/verify/resend/', views.resend_code_view, name='resend_code'),
+
     # Password reset is the django one: it emails a signed link with a token
     # instead of letting anyone change a password from a form.
     path(

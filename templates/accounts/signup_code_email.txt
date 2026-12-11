@@ -1,0 +1,16 @@
+{% autoescape off %}Hi {{ username }},
+
+someone signed up on {{ site_name }} with this address. This code finishes the
+sign up:
+
+    {{ code }}
+
+Enter it on the page the browser is showing. The code works once and expires
+in {{ expires_minutes }} minutes. If the page is gone, log in with the password
+you chose and the code page comes back.
+
+If this was not you, ignore this mail. No account is created without the code.
+
+Thanks,
+{{ site_name }}
+{% endautoescape %}

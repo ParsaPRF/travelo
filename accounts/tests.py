@@ -1,24 +1,222 @@
 import re
+from datetime import timedelta
 
 from django.contrib.auth.models import User
 from django.core import mail
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone
 
-from accounts.forms import CustomUserCreationForm
+from accounts.forms import CustomUserCreationForm, EmailCodeForm
+from accounts.models import MAX_ATTEMPTS, RESEND_COOLDOWN, PendingSignup
+
+SIGNUP_DATA = {
+    'username': 'newbie',
+    'email': 'newbie@example.com',
+    'password1': 'Sup3rSecret!23',
+    'password2': 'Sup3rSecret!23',
+}
+
+
+def code_from_last_mail():
+    return re.search(r'\b\d{6}\b', mail.outbox[-1].body).group(0)
+
+
+def wrong_code(code):
+    """A six digit code that is not `code`."""
+    return f'{(int(code) + 1) % 1000000:06d}'
 
 
 class SignupTests(TestCase):
-    def test_signup_creates_and_logs_in_the_user(self):
-        response = self.client.post(reverse('accounts:signup'), {
-            'username': 'newbie',
-            'email': 'newbie@example.com',
-            'password1': 'Sup3rSecret!23',
-            'password2': 'Sup3rSecret!23',
-        })
+    """The account must not exist until the code from the mail comes back."""
+
+    def sign_up(self, **overrides):
+        return self.client.post(reverse('accounts:signup'), {**SIGNUP_DATA, **overrides})
+
+    def verify(self, code, **kwargs):
+        return self.client.post(reverse('accounts:verify_email'), {'code': code}, **kwargs)
+
+    def backdate_code(self):
+        """Pretend the code in flight was sent long ago."""
+        PendingSignup.objects.update(
+            created_at=timezone.now() - RESEND_COOLDOWN - timedelta(seconds=1)
+        )
+
+    def test_signup_only_stores_a_pending_signup(self):
+        response = self.sign_up()
+
+        self.assertRedirects(response, reverse('accounts:verify_email'))
+        self.assertFalse(User.objects.exists())
+        self.assertEqual(PendingSignup.objects.count(), 1)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertNotIn('_auth_user_id', self.client.session)
+
+        pending = PendingSignup.objects.get()
+        self.assertEqual(pending.email, 'newbie@example.com')
+        self.assertEqual(self.client.session['pending_signup_id'], pending.pk)
+
+    def test_mail_carries_the_code_but_the_row_does_not(self):
+        self.sign_up()
+        code = code_from_last_mail()
+
+        self.assertRegex(code, r'^\d{6}$')
+        pending = PendingSignup.objects.get()
+        self.assertNotIn(code, pending.code_hash)
+        self.assertTrue(pending.check_password('Sup3rSecret!23'))
+
+    def test_wrong_code_creates_nothing(self):
+        self.sign_up()
+        response = self.verify(wrong_code(code_from_last_mail()))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(User.objects.exists())
+        self.assertContains(response, 'not right')
+        pending = PendingSignup.objects.get()
+        self.assertEqual(pending.attempts, 1)
+        self.assertNotIn('_auth_user_id', self.client.session)
+
+    def test_right_code_creates_an_active_user_and_logs_in(self):
+        self.sign_up()
+        response = self.verify(code_from_last_mail())
+
         self.assertRedirects(response, reverse('website:index'))
-        self.assertTrue(User.objects.filter(username='newbie').exists())
-        self.assertIn('_auth_user_id', self.client.session)
+        user = User.objects.get(username='newbie')
+        self.assertTrue(user.is_active)
+        self.assertEqual(user.email, 'newbie@example.com')
+        self.assertTrue(user.check_password('Sup3rSecret!23'))
+        self.assertFalse(PendingSignup.objects.exists())
+        self.assertEqual(int(self.client.session['_auth_user_id']), user.pk)
+
+    def test_code_works_only_once(self):
+        self.sign_up()
+        self.verify(code_from_last_mail())
+        self.client.logout()
+
+        response = self.client.get(reverse('accounts:verify_email'))
+        self.assertRedirects(response, reverse('accounts:signup'))
+
+    def test_expired_code_is_rejected(self):
+        self.sign_up()
+        PendingSignup.objects.update(expires_at=timezone.now() - timedelta(seconds=1))
+
+        response = self.verify(code_from_last_mail())
+
+        self.assertContains(response, 'expired')
+        self.assertFalse(User.objects.exists())
+
+    def test_five_wrong_codes_lock_the_row(self):
+        self.sign_up()
+        code = code_from_last_mail()
+        for _ in range(MAX_ATTEMPTS):
+            response = self.verify(wrong_code(code))
+
+        self.assertContains(response, 'Too many wrong codes')
+        self.verify(code)
+        self.assertFalse(User.objects.exists())
+
+    def test_resend_waits_for_the_cooldown(self):
+        self.sign_up()
+
+        response = self.client.post(reverse('accounts:resend_code'), follow=True)
+
+        self.assertContains(response, 'Wait')
+        self.assertEqual(len(mail.outbox), 1)
+
+    def test_resend_after_the_cooldown_mails_a_new_code(self):
+        self.sign_up()
+        old_code = code_from_last_mail()
+        self.backdate_code()
+
+        response = self.client.post(reverse('accounts:resend_code'))
+        self.assertRedirects(response, reverse('accounts:verify_email'))
+        self.assertEqual(len(mail.outbox), 2)
+        new_code = code_from_last_mail()
+        self.assertNotEqual(old_code, new_code)
+
+        # the code that was in flight is dead now, the new one works
+        self.assertContains(self.verify(old_code), 'not right')
+        response = self.verify(new_code)
+        self.assertRedirects(response, reverse('website:index'))
+        self.assertTrue(User.objects.filter(username='newbie', is_active=True).exists())
+
+    def test_a_locked_row_can_ask_for_a_new_code_right_away(self):
+        self.sign_up()
+        code = code_from_last_mail()
+        for _ in range(MAX_ATTEMPTS):
+            self.verify(wrong_code(code))
+
+        response = self.client.post(reverse('accounts:resend_code'))
+
+        self.assertRedirects(response, reverse('accounts:verify_email'))
+        self.assertEqual(len(mail.outbox), 2)
+
+    def test_confirmed_email_cannot_sign_up_again(self):
+        User.objects.create_user('first', 'same@example.com', 'pw12345678')
+
+        response = self.sign_up(email='SAME@example.com')
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'already registered')
+        self.assertEqual(len(mail.outbox), 0)
+        self.assertFalse(PendingSignup.objects.exists())
+
+    def test_signing_up_again_replaces_the_unconfirmed_row(self):
+        self.sign_up()
+        first_code = code_from_last_mail()
+        pending = PendingSignup.objects.get()
+
+        # another address is another row
+        self.sign_up(username='other', email='other@example.com')
+        self.assertEqual(PendingSignup.objects.count(), 2)
+
+        # the same address again updates that row, and its old code dies
+        self.sign_up(username='newbieagain', email='newbie@example.com')
+        self.assertEqual(PendingSignup.objects.count(), 2)
+        pending.refresh_from_db()
+        self.assertEqual(pending.email, 'newbie@example.com')
+        self.assertEqual(pending.username, 'newbieagain')
+        self.assertTrue(pending.check_password('Sup3rSecret!23'))
+        self.assertEqual(len(mail.outbox), 3)
+        self.assertNotEqual(code_from_last_mail(), first_code)
+
+    def test_verify_page_without_a_pending_signup_goes_back_to_signup(self):
+        response = self.client.get(reverse('accounts:verify_email'), follow=True)
+        self.assertContains(response, 'no code to confirm')
+
+    def test_login_with_unconfirmed_credentials_opens_the_code_page_again(self):
+        self.sign_up()
+        self.client.logout()
+        self.assertNotIn('pending_signup_id', self.client.session)
+
+        response = self.client.post(reverse('accounts:login'), {
+            'identifier': 'newbie@example.com',
+            'password': 'Sup3rSecret!23',
+        })
+
+        self.assertRedirects(response, reverse('accounts:verify_email'))
+        # it went out a moment ago, no second mail during the cooldown
+        self.assertEqual(len(mail.outbox), 1)
+
+        self.backdate_code()
+        response = self.client.post(reverse('accounts:login'), {
+            'identifier': 'newbie@example.com',
+            'password': 'Sup3rSecret!23',
+        })
+        self.assertRedirects(response, reverse('accounts:verify_email'))
+        self.assertEqual(len(mail.outbox), 2)
+
+    def test_login_with_wrong_password_for_a_pending_signup_still_fails(self):
+        self.sign_up()
+        self.client.logout()
+
+        response = self.client.post(reverse('accounts:login'), {
+            'identifier': 'newbie@example.com',
+            'password': 'not-the-password',
+        })
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'is not correct')
+        self.assertEqual(len(mail.outbox), 1)
 
     def test_duplicate_email_is_rejected(self):
         User.objects.create_user('first', 'same@example.com', 'pw12345678')
@@ -30,6 +228,11 @@ class SignupTests(TestCase):
         })
         self.assertFalse(form.is_valid())
         self.assertIn('email', form.errors)
+
+    def test_code_form_only_takes_six_digits(self):
+        self.assertTrue(EmailCodeForm(data={'code': '123456'}).is_valid())
+        self.assertFalse(EmailCodeForm(data={'code': '12345'}).is_valid())
+        self.assertFalse(EmailCodeForm(data={'code': '12345a'}).is_valid())
 
 
 class LoginTests(TestCase):

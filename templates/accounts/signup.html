@@ -4,6 +4,10 @@
 {% block heading %}Sign Up{% endblock %}
 
 {% block content %}
+<p class="help-text">
+    We mail a six digit code to this address. The account is created after you
+    enter it.
+</p>
 <form method="POST" action="{% url 'accounts:signup' %}">
     {% csrf_token %}
     <div class="form-group">

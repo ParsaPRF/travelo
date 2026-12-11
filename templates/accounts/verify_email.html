@@ -1,0 +1,40 @@
+{% extends 'accounts/base_auth.html' %}
+
+{% block title %}Confirm your email{% endblock %}
+{% block heading %}Confirm your email{% endblock %}
+
+{% block content %}
+<p class="help-text">
+    We mailed a six digit code to <strong>{{ pending.email }}</strong>.
+    Enter it to finish creating your account.
+</p>
+<form method="POST" action="{% url 'accounts:verify_email' %}">
+    {% csrf_token %}
+    <div class="form-group">
+        <label for="id_code">Code</label>
+        <input type="text" name="code" id="id_code"
+               inputmode="numeric" autocomplete="one-time-code"
+               pattern="[0-9]{6}" maxlength="6" placeholder="000000"
+               required autofocus value="{{ form.code.value|default:'' }}">
+    </div>
+    {% if form.errors %}
+    <div class="error-list">
+        {% for field in form %}
+            {% for error in field.errors %}<p>{{ error }}</p>{% endfor %}
+        {% endfor %}
+        {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+    </div>
+    {% endif %}
+    <button type="submit">Confirm and create the account</button>
+</form>
+
+<form method="POST" action="{% url 'accounts:resend_code' %}" class="resend-form">
+    {% csrf_token %}
+    <button type="submit" class="link-button">Send a new code</button>
+</form>
+{% endblock %}
+
+{% block links %}
+<p><a href="{% url 'accounts:signup' %}">Start over with another address</a></p>
+<p><a href="{% url 'website:index' %}">Back to Home</a></p>
+{% endblock %}

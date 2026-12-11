@@ -2,7 +2,8 @@
 
 A travel blog made with Django. Posts with categories and tags, comments that
 wait for admin approval, a contact form with a captcha, a newsletter box, and an
-accounts area with signup, login and password reset by email.
+accounts area with signup confirmed by a code from the mailbox, login and
+password reset by email.
 
 ## Running it
 
@@ -78,5 +79,13 @@ change it later in the admin under "Sites".
   a bulk action for that).
 - Password reset sends a signed link that works once and expires in 24 hours.
   Without SMTP settings the mail is printed in the terminal instead.
+- Signup is two steps. The form saves a `PendingSignup` row and mails a six
+  digit code; the `User` is created only when that code comes back, so an
+  unconfirmed address is never a real account. The code expires in 10 minutes,
+  five wrong tries lock it, a new code needs a 60 second wait, and abandoned
+  rows are purged after a day. Locally the mail backend is the console one, so
+  `runserver` prints the code in the terminal.
+- Logging in with the email and password of an unconfirmed signup does not
+  fail: it mails a new code and opens the code page.
 - `db.sqlite3` is git-ignored, the uploaded images live in `media/`.
 - Tests: `python manage.py test`

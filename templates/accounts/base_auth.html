@@ -85,12 +85,55 @@
         .help-text a {
             color: #1EC6B6;
         }
+        .help-text strong {
+            color: #001D38;
+            word-break: break-all;
+        }
+        /* messages that belong to the card itself, the layout has no toasts */
+        .auth-messages {
+            font-size: 14px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        .auth-messages .error {
+            color: #dc3545;
+        }
+        .auth-messages .success {
+            color: #198754;
+        }
+        .auth-messages .info {
+            color: #555;
+        }
+        /* the "send a new code" button has to read like a link */
+        .resend-form {
+            text-align: center;
+            margin-top: 15px;
+        }
+        .resend-form .link-button {
+            background: none;
+            color: #1EC6B6;
+            font-size: 14px;
+            padding: 0;
+            width: auto;
+            text-decoration: underline;
+        }
+        .resend-form .link-button:hover {
+            background: none;
+            color: #19a89b;
+        }
     </style>
 </head>
 <body>
     <div class="auth-container">
         <div class="auth-card">
             <h2>{% block heading %}{% endblock %}</h2>
+            {% if messages %}
+            <div class="auth-messages">
+                {% for message in messages %}
+                <p class="{{ message.tags }}">{{ message }}</p>
+                {% endfor %}
+            </div>
+            {% endif %}
             {% block content %}{% endblock %}
             <div class="auth-links">
                 {% block links %}
