@@ -31,5 +31,9 @@ sleep 2
 systemctl --no-pager --lines=3 status "$SERVICE" | head -6
 
 echo '==> check'
-curl -fsS -o /dev/null -w 'http status: %{http_code}\n' http://127.0.0.1/ || \
+# nginx binds the public address only, so http://127.0.0.1/ has never answered
+# and this check used to fail after every good deploy. Ask the site through
+# nginx and the app; set HEALTH_URL when it is served under another name.
+HEALTH_URL=${HEALTH_URL:-https://theparsafatholahi.ir/}
+curl -fsS -o /dev/null -w 'http status: %{http_code}\n' --max-time 20 "$HEALTH_URL" || \
     echo 'the site did not answer, check: journalctl -u travelo -n 50'
