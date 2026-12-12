@@ -12,8 +12,16 @@ build/
 
 # Django
 *.log
-db.sqlite3
-media/
+
+# the dev database is committed on purpose: a fresh clone starts with the demo
+# posts and the accounts the README lists, and `migrate` has nothing to do
+# (db.sqlite3)
+#
+# uploaded files stay out of git, the demo covers that the committed posts
+# point at are the exception
+media/*
+!media/blog/
+!media/blog/*
 
 # cPanel / Passenger touch tmp/restart.txt to reload the app
 tmp/

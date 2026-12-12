@@ -28,8 +28,13 @@ project folder). Nothing secret is needed for local work.
 
 ## Demo data
 
-The site looks empty after a fresh `migrate`, so there is a command that fills it
-with a few users, nine posts with real photos, categories and comments:
+The repository ships with `db.sqlite3` already filled: a few users, ten posts
+with real photos, categories and comments, so a clone looks like the live site
+from the first `runserver` and `migrate` has nothing left to do. The covers the
+posts point at are committed too, in `media/blog/`.
+
+If you want a different set later (or you removed the file), there is a command
+that fills an empty database with the same demo:
 
 ```bash
 python manage.py seed_demo          # safe to run more than once
@@ -113,7 +118,10 @@ change it later in the admin under "Sites".
   `runserver` prints the code in the terminal.
 - Logging in with the email and password of an unconfirmed signup does not
   fail: it mails a new code and opens the code page.
-- `db.sqlite3` is git-ignored, the uploaded images live in `media/`.
+- `db.sqlite3` and the demo covers in `media/blog/` are committed on purpose so
+  a clone runs without extra steps. New uploads (avatars, post images) land in
+  `media/` and stay ignored. The demo accounts all use `1234`, never put real
+  data in that file.
 - Every `User` gets a `Profile` from a `post_save` signal; a data migration
   fills the row for accounts that existed before the profile did.
 - Tests: `python manage.py test`
