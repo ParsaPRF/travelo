@@ -74,6 +74,7 @@ INSTALLED_APPS = [
     'website.apps.WebsiteConfig',
     'blog',
     'accounts',
+    'dashboard',
 ]
 
 MIDDLEWARE = [
@@ -130,11 +131,14 @@ if os.environ.get('DB_ENGINE', '').strip():
     if 'mysql' in DATABASES['default']['ENGINE']:
         DATABASES['default']['OPTIONS'] = {'charset': 'utf8mb4'}
 
+# Only the length is a hard rule. A password that looks like the username or
+# is a common one is a bad idea, not a reason to send the form back; the signup
+# view says so with a warning alert and lets the person continue.
 AUTH_PASSWORD_VALIDATORS = [
-    {'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator'},
-    {'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator'},
-    {'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator'},
-    {'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator'},
+    {
+        'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator',
+        'OPTIONS': {'min_length': 8},
+    },
 ]
 
 LANGUAGE_CODE = 'en-us'

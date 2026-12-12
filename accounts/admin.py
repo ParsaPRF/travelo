@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import PendingSignup
+from .models import PendingSignup, Profile
 
 
 @admin.register(PendingSignup)
@@ -16,3 +16,10 @@ class PendingSignupAdmin(admin.ModelAdmin):
         'username', 'email', 'password_hash', 'code_hash',
         'created_at', 'expires_at', 'attempts',
     )
+
+
+@admin.register(Profile)
+class ProfileAdmin(admin.ModelAdmin):
+    list_display = ('user', 'location', 'website', 'updated_at')
+    search_fields = ('user__username', 'user__email', 'bio', 'location')
+    autocomplete_fields = ('user',)

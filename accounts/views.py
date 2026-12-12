@@ -10,6 +10,7 @@ from django.views.decorators.http import require_POST
 from .emails import send_signup_code
 from .forms import CustomUserCreationForm, EmailCodeForm, EmailOrUsernameAuthenticationForm
 from .models import CODE_TTL, PendingSignup
+from .passwords import warnings_for
 
 User = get_user_model()
 
@@ -137,6 +138,11 @@ def signup_view(request):
                     f'Your account is not created yet: enter the code we mailed '
                     f'to {email} to finish it.',
                 )
+
+            # a weak pick is advice, not a rejection; the code page shows it
+            for line in warnings_for(form.cleaned_data['password1'], username, email):
+                messages.warning(request, line)
+
             return redirect('accounts:verify_email')
     else:
         form = CustomUserCreationForm()

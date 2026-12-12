@@ -101,3 +101,46 @@ class PendingSignup(models.Model):
     def purge_stale(cls, after=timedelta(days=1)):
         """Drop abandoned signups, their codes expired long ago."""
         cls.objects.filter(created_at__lt=timezone.now() - after).delete()
+
+class Profile(models.Model):
+    """The optional half of an account: how the person presents themselves.
+
+    Kept apart from User so the signup stays short; the dashboard fills it in
+    and the blog card can show a face next to the name.
+    """
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='profile'
+    )
+    avatar = models.ImageField(upload_to='avatars/', blank=True, null=True)
+    bio = models.TextField(blank=True, max_length=500)
+    location = models.CharField(max_length=120, blank=True)
+    website = models.URLField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = 'profile'
+        verbose_name_plural = 'profiles'
+
+    def __str__(self):
+        return f'profile of {self.user.username}'
+
+    @property
+    def display_name(self):
+        """The name a post or a reply is signed with."""
+        return self.user.get_full_name() or self.user.username
+
+    @property
+    def completion(self):
+        """Percentage of the fields that make a profile look finished."""
+        parts = (
+            self.user.first_name,
+            self.user.last_name,
+            self.user.email,
+            self.avatar,
+            self.bio,
+            self.location,
+            self.website,
+        )
+        return round(100 * sum(1 for part in parts if part) / len(parts))

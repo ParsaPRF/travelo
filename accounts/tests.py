@@ -346,3 +346,105 @@ class PasswordResetTests(TestCase):
         )
         self.assertRedirects(response, reverse('accounts:password_reset_done'))
         self.assertEqual(len(mail.outbox), 0)
+
+
+class PasswordWarningTests(TestCase):
+    """A weak pick is advice, never a reason to turn the form down."""
+
+    def sign_up(self, password, username='newbie', email='newbie@example.com'):
+        return self.client.post(reverse('accounts:signup'), {
+            'username': username,
+            'email': email,
+            'password1': password,
+            'password2': password,
+        }, follow=True)
+
+    def test_a_password_like_the_username_is_accepted_with_advice(self):
+        response = self.sign_up('newbie123')
+
+        self.assertRedirects(response, reverse('accounts:verify_email'))
+        self.assertEqual(PendingSignup.objects.count(), 1)
+        self.assertContains(response, 'looks a lot like your username')
+
+    def test_the_advice_is_a_dismissible_top_right_alert(self):
+        html = self.sign_up('newbie123').content.decode()
+
+        self.assertIn('alert-region', html)
+        self.assertIn('alert-warning', html)
+        self.assertIn('data-dismiss="alert"', html)
+        self.assertNotIn('error-list', html)
+
+    def test_a_password_of_digits_only_is_accepted_with_advice(self):
+        response = self.sign_up('19374628')
+
+        self.assertEqual(PendingSignup.objects.count(), 1)
+        self.assertContains(response, 'only digits')
+
+    def test_a_common_password_is_accepted_with_advice(self):
+        response = self.sign_up('password')
+
+        self.assertEqual(PendingSignup.objects.count(), 1)
+        self.assertContains(response, 'common one')
+
+    def test_a_strong_password_gets_no_warning(self):
+        response = self.sign_up(SIGNUP_DATA['password1'])
+
+        self.assertEqual(PendingSignup.objects.count(), 1)
+        self.assertNotContains(response, 'looks a lot like')
+        self.assertNotContains(response, 'only digits')
+        self.assertNotContains(response, 'common one')
+
+    def test_a_short_password_is_still_a_hard_error(self):
+        response = self.sign_up('Ab1')
+
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(PendingSignup.objects.exists())
+        self.assertContains(response, 'too short')
+
+    def test_warnings_for_lists_one_line_per_weak_spot(self):
+        from accounts.passwords import warnings_for
+
+        lines = warnings_for('newbie123', 'newbie', 'newbie@example.com')
+
+        self.assertTrue(any('username' in line for line in lines))
+        self.assertEqual(
+            warnings_for('Xk9pQ2vL7mN4', 'someone', 'someone@example.com'), []
+        )
+
+
+class ProfileTests(TestCase):
+    def create_user(self):
+        return User.objects.create_user(
+            'profileuser', 'profile@example.com', 'Sup3rSecret!23'
+        )
+
+    def test_a_new_user_gets_a_profile_right_away(self):
+        user = self.create_user()
+
+        self.assertTrue(hasattr(user, 'profile'))
+        self.assertEqual(user.profile.display_name, 'profileuser')
+        # only the email is filled on a fresh account
+        self.assertEqual(user.profile.completion, 14)
+
+    def test_display_name_prefers_the_full_name(self):
+        user = self.create_user()
+
+        user.first_name = 'Roya'
+        user.last_name = 'Karimi'
+        user.save()
+
+        self.assertEqual(user.profile.display_name, 'Roya Karimi')
+
+    def test_completion_reaches_hundred_when_every_field_is_filled(self):
+        user = self.create_user()
+        profile = user.profile
+        user.first_name = 'Roya'
+        user.last_name = 'Karimi'
+        user.save()
+        profile.avatar = 'avatars/face.png'
+        profile.bio = 'Slow trains.'
+        profile.location = 'Tehran'
+        profile.website = 'https://roya.example.com'
+        profile.save()
+
+        self.assertEqual(profile.completion, 100)
