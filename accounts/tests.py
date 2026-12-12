@@ -234,6 +234,33 @@ class SignupTests(TestCase):
         self.assertFalse(EmailCodeForm(data={'code': '12345'}).is_valid())
         self.assertFalse(EmailCodeForm(data={'code': '12345a'}).is_valid())
 
+    def test_password_mismatch_is_a_top_right_alert_not_a_line_by_the_field(self):
+        response = self.sign_up(password2='Different!23')
+
+        self.assertContains(response, 'alert-region')
+        self.assertContains(response, 'alert-danger')
+        self.assertContains(response, 'didn’t match')
+        self.assertContains(response, 'data-dismiss="alert"')
+        # the old block under the form is gone, the alert carries the text
+        self.assertNotContains(response, 'error-list')
+
+    def test_signup_message_is_a_dismissible_top_right_alert(self):
+        response = self.client.post(reverse('accounts:signup'), SIGNUP_DATA, follow=True)
+
+        self.assertContains(response, 'alert-region')
+        self.assertContains(response, 'alert-success')
+        self.assertContains(response, 'enter the code')
+        self.assertContains(response, 'data-dismiss="alert"')
+
+    def test_wrong_code_alert_lives_in_the_alert_region(self):
+        self.sign_up()
+        response = self.verify(wrong_code(code_from_last_mail()))
+
+        self.assertContains(response, 'alert-region')
+        self.assertContains(response, 'alert-danger')
+        self.assertContains(response, 'That code is not right')
+        self.assertNotContains(response, 'error-list')
+
 
 class LoginTests(TestCase):
     def setUp(self):

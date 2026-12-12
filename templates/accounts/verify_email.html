@@ -6,7 +6,8 @@
 {% block content %}
 <p class="help-text">
     We mailed a six digit code to <strong>{{ pending.email }}</strong>.
-    Enter it to finish creating your account.
+    Enter it to finish creating your account. The code is valid for
+    {{ code_minutes }} minutes.
 </p>
 <form method="POST" action="{% url 'accounts:verify_email' %}">
     {% csrf_token %}
@@ -17,20 +18,18 @@
                pattern="[0-9]{6}" maxlength="6" placeholder="000000"
                required autofocus value="{{ form.code.value|default:'' }}">
     </div>
-    {% if form.errors %}
-    <div class="error-list">
-        {% for field in form %}
-            {% for error in field.errors %}<p>{{ error }}</p>{% endfor %}
-        {% endfor %}
-        {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
-    </div>
-    {% endif %}
     <button type="submit">Confirm and create the account</button>
 </form>
 
+<p class="help-text code-help">
+    Didn’t get the code? Check the spam folder first, then send a new one.
+    A code can be sent once a minute and five wrong tries lock the current one.
+</p>
 <form method="POST" action="{% url 'accounts:resend_code' %}" class="resend-form">
     {% csrf_token %}
-    <button type="submit" class="link-button">Send a new code</button>
+    <button type="submit" class="link-button">
+        {% if pending.resend_wait %}Send a new code (wait {{ pending.resend_wait }}s){% else %}Send a new code{% endif %}
+    </button>
 </form>
 {% endblock %}
 

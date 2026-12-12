@@ -71,10 +71,53 @@
             color: #1EC6B6;
             text-decoration: none;
         }
-        .error-list {
-            color: #dc3545;
-            font-size: 13px;
-            margin-top: 5px;
+        /* Alerts sit at the top right, not under the field that caused them.
+           The markup is the Bootstrap 4 alert from the docs; style.css carries
+           the alert colours but not that version's .close button or the
+           data-dismiss behaviour, so both are added here. */
+        .alert-region {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1080;
+            width: calc(100% - 40px);
+            max-width: 380px;
+        }
+        .alert-region .alert {
+            position: relative;
+            font-size: 14px;
+            margin-bottom: 10px;
+            padding-right: 3rem;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+        }
+        .alert-region .alert:last-child {
+            margin-bottom: 0;
+        }
+        /* the Bootstrap 4 close button from the docs; style.css only carries
+           the Bootstrap 5 .btn-close, so this one is styled here */
+        .alert-region .alert .close {
+            position: absolute;
+            top: 0;
+            right: 0;
+            padding: 0.75rem 1rem;
+            color: inherit;
+            background: transparent;
+            border: 0;
+            font-size: 1.5rem;
+            font-weight: 700;
+            line-height: 1;
+            opacity: 0.5;
+            cursor: pointer;
+        }
+        .alert-region .alert .close:hover {
+            opacity: 1;
+        }
+        @media (max-width: 575.98px) {
+            .alert-region {
+                top: 12px;
+                right: 12px;
+                width: calc(100% - 24px);
+            }
         }
         .help-text {
             color: #666;
@@ -89,20 +132,9 @@
             color: #001D38;
             word-break: break-all;
         }
-        /* messages that belong to the card itself, the layout has no toasts */
-        .auth-messages {
-            font-size: 14px;
-            margin-bottom: 20px;
-            text-align: center;
-        }
-        .auth-messages .error {
-            color: #dc3545;
-        }
-        .auth-messages .success {
-            color: #198754;
-        }
-        .auth-messages .info {
-            color: #555;
+        .code-help {
+            margin: 20px 0 5px;
+            font-size: 13px;
         }
         /* the "send a new code" button has to read like a link */
         .resend-form {
@@ -124,16 +156,10 @@
     </style>
 </head>
 <body>
+    {% include 'accounts/_alerts.html' %}
     <div class="auth-container">
         <div class="auth-card">
             <h2>{% block heading %}{% endblock %}</h2>
-            {% if messages %}
-            <div class="auth-messages">
-                {% for message in messages %}
-                <p class="{{ message.tags }}">{{ message }}</p>
-                {% endfor %}
-            </div>
-            {% endif %}
             {% block content %}{% endblock %}
             <div class="auth-links">
                 {% block links %}
@@ -143,5 +169,18 @@
             </div>
         </div>
     </div>
+    <script>
+        // Bootstrap 4 alert markup, but these pages do not load Bootstrap's
+        // JavaScript (the site bundle is v5 and looks for data-bs-*), so the
+        // close button needs its own handler.
+        document.addEventListener('click', function (event) {
+            var button = event.target.closest('[data-dismiss="alert"]');
+            if (!button) { return; }
+            var alert = button.closest('.alert');
+            if (!alert) { return; }
+            alert.classList.remove('show');
+            window.setTimeout(function () { alert.remove(); }, 200);
+        });
+    </script>
 </body>
 </html>

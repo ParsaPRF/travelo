@@ -209,9 +209,9 @@
     <script src="{% static 'js/main.js' %}"></script>
 
     {% if messages %}
-    <div class="container" style="position: fixed; bottom: 20px; right: 20px; z-index: 9999; width: auto; max-width: 400px;">
+    <div class="container" style="position: fixed; top: 90px; right: 20px; z-index: 9999; width: auto; max-width: 400px;">
         {% for message in messages %}
-        <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+        <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show" role="alert">
             {{ message }}
             <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
         </div>

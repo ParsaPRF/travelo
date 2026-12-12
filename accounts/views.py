@@ -9,7 +9,7 @@ from django.views.decorators.http import require_POST
 
 from .emails import send_signup_code
 from .forms import CustomUserCreationForm, EmailCodeForm, EmailOrUsernameAuthenticationForm
-from .models import PendingSignup
+from .models import CODE_TTL, PendingSignup
 
 User = get_user_model()
 
@@ -187,7 +187,15 @@ def verify_email_view(request):
     else:
         form = EmailCodeForm()
 
-    return render(request, 'accounts/verify_email.html', {'form': form, 'pending': pending})
+    return render(
+        request,
+        'accounts/verify_email.html',
+        {
+            'form': form,
+            'pending': pending,
+            'code_minutes': int(CODE_TTL.total_seconds() // 60),
+        },
+    )
 
 
 @require_POST
