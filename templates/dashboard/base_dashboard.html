@@ -1,0 +1,85 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+{% endblock %}
+
+{% block title %}{% block dash_title %}Dashboard{% endblock %} - Travelo{% endblock %}
+
+{% block content %}
+<section class="dashboard_area">
+    <div class="container">
+        <div class="dashboard_top">
+            <div>
+                <p class="dashboard_kicker">Your travel desk</p>
+                <h1 class="dashboard_heading">{% block dash_heading %}Dashboard{% endblock %}</h1>
+            </div>
+            <div class="dashboard_top_actions">
+                <a href="{% url 'blog:index' %}" class="dash_btn dash_btn_ghost">
+                    <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> Blog
+                </a>
+                <a href="{% url 'dashboard:post_create' %}" class="dash_btn">
+                    <i class="fa-solid fa-plus" aria-hidden="true"></i> New post
+                </a>
+            </div>
+        </div>
+
+        <div class="row g-4">
+            <aside class="col-lg-3">
+                <div class="dash_sidebar">
+                    <div class="dash_me">
+                        <div class="dash_avatar">
+                            {% if user.profile.avatar %}
+                            <img src="{{ user.profile.avatar.url }}" alt="Your avatar">
+                            {% else %}
+                            <span aria-hidden="true">{{ user.username|first|upper }}</span>
+                            {% endif %}
+                        </div>
+                        <h2 class="dash_me_name">{{ user.profile.display_name }}</h2>
+                        <p class="dash_me_handle">@{{ user.username }}</p>
+
+                        <div class="dash_progress" role="img"
+                             aria-label="Profile {{ user.profile.completion }} percent complete">
+                            <span class="dash_progress_bar" style="width: {{ user.profile.completion }}%"></span>
+                        </div>
+                        <p class="dash_progress_text">
+                            {{ user.profile.completion }}% complete ·
+                            <a href="{% url 'dashboard:profile' %}">finish your profile</a>
+                        </p>
+                    </div>
+
+                    <nav class="dash_nav" aria-label="Dashboard">
+                        <a class="dash_nav_link {% if active == 'overview' %}is_active{% endif %}"
+                           href="{% url 'dashboard:overview' %}">
+                            <i class="fa-solid fa-gauge-high" aria-hidden="true"></i> Overview
+                        </a>
+                        <a class="dash_nav_link {% if active == 'posts' %}is_active{% endif %}"
+                           href="{% url 'dashboard:post_list' %}">
+                            <i class="fa-solid fa-newspaper" aria-hidden="true"></i> My posts
+                        </a>
+                        <a class="dash_nav_link {% if active == 'profile' %}is_active{% endif %}"
+                           href="{% url 'dashboard:profile' %}">
+                            <i class="fa-regular fa-user" aria-hidden="true"></i> Profile
+                        </a>
+                        <a class="dash_nav_link {% if active == 'password' %}is_active{% endif %}"
+                           href="{% url 'dashboard:password' %}">
+                            <i class="fa-solid fa-key" aria-hidden="true"></i> Password
+                        </a>
+                    </nav>
+
+                    <div class="dash_sidebar_footer">
+                        <a href="{% url 'accounts:logout' %}">
+                            <i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i> Sign out
+                        </a>
+                    </div>
+                </div>
+            </aside>
+
+            <div class="col-lg-9">
+                {% block dash_content %}{% endblock %}
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

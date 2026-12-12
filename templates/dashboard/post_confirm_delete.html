@@ -1,0 +1,38 @@
+{% extends 'dashboard/base_dashboard.html' %}
+
+{% block dash_title %}Delete post{% endblock %}
+{% block dash_heading %}Delete a post{% endblock %}
+
+{% block dash_content %}
+<div class="dash_card">
+    <div class="dash_card_body">
+        <div class="dash_alert dash_alert_error" role="alert">
+            <strong>This cannot be undone.</strong>
+            “{{ post.title }}” and every comment under it are removed.
+        </div>
+
+        <div class="dash_meta_list">
+            <div class="dash_meta_row">
+                <span>Post</span>
+                <strong>{{ post.title }}</strong>
+            </div>
+            <div class="dash_meta_row">
+                <span>Status</span>
+                <strong>{% if post.is_published %}Live{% else %}Draft{% endif %}</strong>
+            </div>
+            <div class="dash_meta_row">
+                <span>Comments</span>
+                <strong>{{ post.comment_set.count }}</strong>
+            </div>
+        </div>
+
+        <form method="post" class="dash_form">
+            {% csrf_token %}
+            <div class="dash_form_actions">
+                <button type="submit" class="dash_btn dash_btn_danger">Yes, delete it</button>
+                <a class="dash_btn dash_btn_ghost" href="{% url 'dashboard:post_detail' post.pk %}">Keep the post</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

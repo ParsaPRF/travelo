@@ -1,0 +1,103 @@
+{% extends 'dashboard/base_dashboard.html' %}
+
+{% block dash_title %}Profile{% endblock %}
+{% block dash_heading %}Your profile{% endblock %}
+
+{% block dash_content %}
+<div class="dash_card">
+    <div class="dash_card_head">
+        <h2 class="dash_card_title">The face next to your name</h2>
+        <span class="dash_badge is_live">{{ profile.completion }}% complete</span>
+    </div>
+
+    <form method="post" enctype="multipart/form-data" class="dash_form" novalidate>
+        {% csrf_token %}
+        {% include 'dashboard/_form_errors.html' %}
+
+        <div class="dash_avatar_row">
+            <div class="dash_avatar is_big">
+                {% if profile.avatar %}
+                <img src="{{ profile.avatar.url }}" alt="Your avatar">
+                {% else %}
+                <span aria-hidden="true">{{ user.username|first|upper }}</span>
+                {% endif %}
+            </div>
+            <div class="dash_avatar_row_text">
+                <label class="dash_label" for="{{ form.avatar.id_for_label }}">Avatar</label>
+                {{ form.avatar }}
+                <p class="dash_help">
+                    A square picture up to {{ max_avatar_mb }} MB works best. JPEG, PNG, WebP or GIF.
+                </p>
+            </div>
+        </div>
+
+        <div class="dash_field_row">
+            <div class="dash_field">
+                <label class="dash_label" for="{{ form.first_name.id_for_label }}">First name</label>
+                {{ form.first_name }}
+            </div>
+            <div class="dash_field">
+                <label class="dash_label" for="{{ form.last_name.id_for_label }}">Last name</label>
+                {{ form.last_name }}
+            </div>
+        </div>
+
+        <div class="dash_field">
+            <label class="dash_label" for="{{ form.email.id_for_label }}">Email</label>
+            {{ form.email }}
+            <p class="dash_help">
+                Your code mails and the reset link go here. Changing it takes effect right away.
+            </p>
+        </div>
+
+        <div class="dash_field">
+            <label class="dash_label" for="{{ form.bio.id_for_label }}">About you</label>
+            {{ form.bio }}
+            <p class="dash_help">A line or two that shows on your public author page.</p>
+        </div>
+
+        <div class="dash_field_row">
+            <div class="dash_field">
+                <label class="dash_label" for="{{ form.location.id_for_label }}">Location</label>
+                {{ form.location }}
+            </div>
+            <div class="dash_field">
+                <label class="dash_label" for="{{ form.website.id_for_label }}">Website</label>
+                {{ form.website }}
+            </div>
+        </div>
+
+        <div class="dash_form_actions">
+            <button type="submit" class="dash_btn">Save profile</button>
+            <a class="dash_btn dash_btn_ghost" href="{% url 'blog:author' author_username=user.username %}">
+                View public page
+            </a>
+        </div>
+    </form>
+</div>
+
+<div class="dash_card">
+    <div class="dash_card_head">
+        <h2 class="dash_card_title">Sign in details</h2>
+    </div>
+    <div class="dash_meta_list">
+        <div class="dash_meta_row">
+            <span>Username</span>
+            <strong>@{{ user.username }}</strong>
+        </div>
+        <div class="dash_meta_row">
+            <span>Member since</span>
+            <strong>{{ user.date_joined|date:"M j, Y" }}</strong>
+        </div>
+        <div class="dash_meta_row">
+            <span>Password</span>
+            <strong>••••••••</strong>
+        </div>
+    </div>
+    <div class="dash_card_body">
+        <a class="dash_btn dash_btn_ghost" href="{% url 'dashboard:password' %}">
+            <i class="fa-solid fa-key" aria-hidden="true"></i> Change password
+        </a>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,89 @@
+{% extends 'dashboard/base_dashboard.html' %}
+
+{% block dash_title %}{% if post %}Edit post{% else %}New post{% endif %}{% endblock %}
+{% block dash_heading %}{% if post %}Edit “{{ post.title }}”{% else %}Write a new post{% endif %}{% endblock %}
+
+{% block dash_content %}
+<div class="dash_card">
+    <div class="dash_card_head">
+        <h2 class="dash_card_title">The post</h2>
+        {% if post %}
+        <a class="dash_link" href="{{ post.get_absolute_url }}">Open on the blog</a>
+        {% endif %}
+    </div>
+
+    {{ form.media }}
+
+    <form method="post" enctype="multipart/form-data" class="dash_form dash_post_form" novalidate>
+        {% csrf_token %}
+        {% include 'dashboard/_form_errors.html' %}
+
+        <div class="dash_field">
+            <label class="dash_label" for="{{ form.title.id_for_label }}">Title</label>
+            {{ form.title }}
+        </div>
+
+        <div class="dash_field_row">
+            <div class="dash_field">
+                <label class="dash_label" for="{{ form.image.id_for_label }}">Cover image</label>
+                {% if post.image %}
+                <p class="dash_current_image">
+                    <img src="{{ post.image.url }}" alt="">
+                    <span>Current cover</span>
+                </p>
+                {% endif %}
+                {{ form.image }}
+                <p class="dash_help">Optional. The post falls back to the site placeholder.</p>
+            </div>
+            <div class="dash_field">
+                <span class="dash_label">Categories</span>
+                <div class="dash_checkgrid">
+                    {{ form.category }}
+                </div>
+                {% if not form.category.field.queryset.exists %}
+                <p class="dash_help">No category exists yet, you can save without one.</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="dash_field">
+            <label class="dash_label" for="{{ form.tags.id_for_label }}">Tags</label>
+            {{ form.tags }}
+            <p class="dash_help">Separate tags with a comma: Isfahan, food, budget.</p>
+        </div>
+
+        <div class="dash_field">
+            <span class="dash_label">Story</span>
+            {{ form.content }}
+        </div>
+
+        <div class="dash_checkrow">
+            <label class="dash_check">
+                {{ form.login_require }}
+                <span>
+                    {{ form.login_require.label }}
+                    <small>{{ form.login_require.help_text }}</small>
+                </span>
+            </label>
+            <label class="dash_check">
+                {{ form.status }}
+                <span>
+                    {{ form.status.label }}
+                    <small>{{ form.status.help_text }}</small>
+                </span>
+            </label>
+        </div>
+
+        <div class="dash_form_actions">
+            <button type="submit" class="dash_btn">
+                {% if post %}Save changes{% else %}Save the post{% endif %}
+            </button>
+            {% if post %}
+            <a class="dash_btn dash_btn_ghost" href="{% url 'dashboard:post_detail' post.pk %}">Cancel</a>
+            {% else %}
+            <a class="dash_btn dash_btn_ghost" href="{% url 'dashboard:post_list' %}">Cancel</a>
+            {% endif %}
+        </div>
+    </form>
+</div>
+{% endblock %}

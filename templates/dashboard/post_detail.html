@@ -1,0 +1,136 @@
+{% extends 'dashboard/base_dashboard.html' %}
+{% load humanize %}
+
+{% block dash_title %}{{ post.title }}{% endblock %}
+{% block dash_heading %}Manage post{% endblock %}
+
+{% block dash_content %}
+<div class="dash_card">
+    <div class="dash_post_head">
+        <div class="dash_post_cover">
+            <img src="{{ post.image_url }}" alt="">
+        </div>
+        <div class="dash_post_head_text">
+            <div class="dash_badges">
+                {% if post.is_published %}
+                <span class="dash_badge is_live">Live on the blog</span>
+                {% else %}
+                <span class="dash_badge is_draft">Draft</span>
+                {% endif %}
+                {% if post.login_require %}
+                <span class="dash_badge is_muted">Login only</span>
+                {% endif %}
+            </div>
+            <h2 class="dash_post_title">{{ post.title }}</h2>
+            <p class="dash_post_sub">
+                {% for category in post.category.all %}{{ category.name }}{% if not forloop.last %} · {% endif %}{% empty %}no category{% endfor %}
+            </p>
+            <div class="dash_meta_inline">
+                <span><i class="fa-regular fa-eye" aria-hidden="true"></i> {{ post.counted_views|intcomma }} visits</span>
+                <span><i class="fa-regular fa-comment" aria-hidden="true"></i> {{ comments|length }} comments</span>
+                <span><i class="fa-regular fa-calendar" aria-hidden="true"></i> {{ post.created_date|date:"M j, Y" }}</span>
+                {% if post.published_date %}
+                <span><i class="fa-solid fa-upload" aria-hidden="true"></i> {{ post.published_date|date:"M j, Y" }}</span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="dash_form_actions">
+        <a class="dash_btn" href="{% url 'dashboard:post_edit' post.pk %}">
+            <i class="fa-solid fa-pen" aria-hidden="true"></i> Edit the post
+        </a>
+        <a class="dash_btn dash_btn_ghost" href="{{ post.get_absolute_url }}">
+            <i class="fa-regular fa-eye" aria-hidden="true"></i> Open on the blog
+        </a>
+        <a class="dash_btn dash_btn_danger" href="{% url 'dashboard:post_delete' post.pk %}">
+            <i class="fa-regular fa-trash-can" aria-hidden="true"></i> Delete
+        </a>
+    </div>
+</div>
+
+<div class="dash_card">
+    <div class="dash_card_head">
+        <h2 class="dash_card_title">Feedback on this post</h2>
+        <div class="dash_badges">
+            <span class="dash_badge is_live">{{ approved_comments }} live</span>
+            {% if pending_comments %}
+            <span class="dash_badge is_draft">{{ pending_comments }} pending</span>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if comments %}
+    {% for comment in comments %}
+    {% with replies=comment.replies.all %}
+    <article class="dash_comment {% if not comment.approved %}is_pending{% endif %}">
+        <header class="dash_comment_head">
+            <span class="dash_comment_avatar" aria-hidden="true">{{ comment.name|first|upper }}</span>
+            <div class="dash_comment_who">
+                <strong>{{ comment.name }}</strong>
+                <span>{{ comment.email }} · {{ comment.created_date|date:"M j, Y H:i" }}</span>
+            </div>
+            {% if comment.approved %}
+            <span class="dash_badge is_live">Live</span>
+            {% else %}
+            <span class="dash_badge is_draft">Pending</span>
+            {% endif %}
+        </header>
+
+        {% if comment.subject %}
+        <p class="dash_comment_subject">{{ comment.subject }}</p>
+        {% endif %}
+        <p class="dash_comment_message">{{ comment.message|linebreaksbr }}</p>
+
+        <div class="dash_comment_actions">
+            <form method="post" action="{% url 'dashboard:comment_approve' post.pk comment.pk %}">
+                {% csrf_token %}
+                <button type="submit" class="dash_btn dash_btn_small {% if comment.approved %}dash_btn_ghost{% endif %}">
+                    {% if comment.approved %}
+                    <i class="fa-solid fa-eye-slash" aria-hidden="true"></i> Hide from the blog
+                    {% else %}
+                    <i class="fa-solid fa-check" aria-hidden="true"></i> Approve
+                    {% endif %}
+                </button>
+            </form>
+
+            <details class="dash_reply_details" {% if replies %}open{% endif %}>
+                <summary>
+                    <i class="fa-solid fa-reply" aria-hidden="true"></i>
+                    Answer{% if replies %} ({{ replies|length }}){% endif %}
+                </summary>
+
+                {% for reply in replies %}
+                <div class="dash_reply">
+                    <div class="dash_reply_head">
+                        <strong>{{ reply.author.profile.display_name }}</strong>
+                        <span>{{ reply.created_date|date:"M j, Y H:i" }}</span>
+                    </div>
+                    <p class="mb-0">{{ reply.message|linebreaksbr }}</p>
+                </div>
+                {% endfor %}
+
+                <form method="post" action="{% url 'dashboard:comment_reply' post.pk comment.pk %}" class="dash_reply_form">
+                    {% csrf_token %}
+                    <label class="visually-hidden" for="reply-{{ comment.pk }}">Your answer</label>
+                    <textarea id="reply-{{ comment.pk }}" name="message" rows="3" maxlength="1000"
+                              placeholder="Write an answer to {{ comment.name }}..."></textarea>
+                    <button type="submit" class="dash_btn dash_btn_small">Publish answer</button>
+                </form>
+            </details>
+        </div>
+
+        {% if not comment.approved %}
+        <p class="dash_comment_note">Only you can see this comment until you approve it.</p>
+        {% endif %}
+    </article>
+    {% endwith %}
+    {% endfor %}
+    {% else %}
+    <div class="dash_empty">
+        <i class="fa-regular fa-comment-dots" aria-hidden="true"></i>
+        <p class="mb-0">No one has commented on this post yet.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

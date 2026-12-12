@@ -1,9 +1,10 @@
 # travelo
 
 A travel blog made with Django. Posts with categories and tags, comments that
-wait for admin approval, a contact form with a captcha, a newsletter box, and an
+wait for admin approval, a contact form with a captcha, a newsletter box, an
 accounts area with signup confirmed by a code from the mailbox, login and
-password reset by email.
+password reset by email, and a dashboard where a logged in author writes and
+manages their own posts and answers the comments on them.
 
 ## Running it
 
@@ -47,6 +48,31 @@ The cover photos are copied from `statics/img/blog/` into `media/blog/` by the
 command. Those files come from Wikimedia Commons, the source page and the licence
 of each one is listed in `statics/img/blog/CREDITS.json`.
 
+## The dashboard
+
+Every account has a `/dashboard/` area, linked from the user menu in the header:
+
+- **Overview**: post counts (live and drafts), total visits, comments waiting
+  for approval and the profile completion, plus the latest posts and feedback.
+- **Profile**: first and last name, email, avatar (JPEG/PNG/WebP/GIF up to
+  3 MB), a short bio, location and website. The same name, face and bio are what
+  readers see on `/blog/author/<username>/` and next to a post byline.
+- **Password**: the Django change form; the session stays logged in after the
+  change.
+- **My posts**: published posts and drafts in separate tabs, a search over title
+  and body, pagination, and create, edit, delete (with a confirmation page).
+- **A page per post**: visits, live and pending comments, approve/hide with one
+  button and an answer box; the answer is signed with the author name and shows
+  under the comment on the blog once that comment is approved.
+
+The pages are scoped to `request.user`: a post id in the url that belongs to
+somebody else is a 404, not a peek.
+
+Only the length is a hard password rule (8 characters). A password that looks
+like the username, is only digits or is on the common list is accepted, and the
+code page shows a dismissible warning alert about it. The same relaxed policy
+applies to the change form.
+
 ## Settings layout
 
 - `travelo/settings.py`: everything shared
@@ -88,4 +114,6 @@ change it later in the admin under "Sites".
 - Logging in with the email and password of an unconfirmed signup does not
   fail: it mails a new code and opens the code page.
 - `db.sqlite3` is git-ignored, the uploaded images live in `media/`.
+- Every `User` gets a `Profile` from a `post_save` signal; a data migration
+  fills the row for accounts that existed before the profile did.
 - Tests: `python manage.py test`

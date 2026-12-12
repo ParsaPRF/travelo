@@ -72,3 +72,19 @@ class Comment(models.Model):
 
     def __str__(self):
         return '{} on {}'.format(self.name, self.post.title)
+
+
+class CommentReply(models.Model):
+    """The answer the post author gives to a comment on their own post."""
+
+    comment = models.ForeignKey(Comment, on_delete=models.CASCADE, related_name='replies')
+    author = models.ForeignKey(User, on_delete=models.CASCADE)
+    message = models.TextField(max_length=1000)
+    created_date = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['created_date']
+        verbose_name_plural = 'comment replies'
+
+    def __str__(self):
+        return 'reply by {} on {}'.format(self.author.username, self.comment_id)

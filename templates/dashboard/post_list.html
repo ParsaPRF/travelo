@@ -1,0 +1,129 @@
+{% extends 'dashboard/base_dashboard.html' %}
+{% load humanize %}
+
+{% block dash_title %}My posts{% endblock %}
+{% block dash_heading %}My posts{% endblock %}
+
+{% block dash_content %}
+<div class="dash_card">
+    <div class="dash_card_head is_wrap">
+        <div class="dash_tabs" role="tablist">
+            <a class="dash_tab {% if tab == 'all' %}is_active{% endif %}"
+               href="{% url 'dashboard:post_list' %}{% if query %}?q={{ query|urlencode }}{% endif %}">
+                All <span>{{ counts.total }}</span>
+            </a>
+            <a class="dash_tab {% if tab == 'published' %}is_active{% endif %}"
+               href="{% url 'dashboard:post_list' %}?tab=published{% if query %}&amp;q={{ query|urlencode }}{% endif %}">
+                Live <span>{{ counts.published }}</span>
+            </a>
+            <a class="dash_tab {% if tab == 'drafts' %}is_active{% endif %}"
+               href="{% url 'dashboard:post_list' %}?tab=drafts{% if query %}&amp;q={{ query|urlencode }}{% endif %}">
+                Drafts <span>{{ counts.drafts }}</span>
+            </a>
+        </div>
+
+        <form class="dash_search" method="get" role="search">
+            {% if tab != 'all' %}<input type="hidden" name="tab" value="{{ tab }}">{% endif %}
+            <label class="visually-hidden" for="dash-q">Search your posts</label>
+            <input id="dash-q" type="search" name="q" value="{{ query }}"
+                   placeholder="Search your posts">
+            <button type="submit" aria-label="Search">
+                <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+            </button>
+        </form>
+    </div>
+
+    {% if posts %}
+    <div class="table-responsive">
+        <table class="dash_table">
+            <thead>
+                <tr>
+                    <th scope="col">Post</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Visits</th>
+                    <th scope="col">Comments</th>
+                    <th scope="col">Created</th>
+                    <th scope="col" class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for post in posts %}
+                <tr>
+                    <td>
+                        <a class="dash_post_cell" href="{% url 'dashboard:post_detail' post.pk %}">
+                            <span class="dash_thumb">
+                                <img src="{{ post.image_url }}" alt="">
+                            </span>
+                            <span class="dash_post_cell_text">
+                                <strong>{{ post.title }}</strong>
+                                <span>{{ post.category.all|join:", "|default:"no category" }}</span>
+                            </span>
+                        </a>
+                    </td>
+                    <td>
+                        {% if post.is_published %}
+                        <span class="dash_badge is_live">Live</span>
+                        {% else %}
+                        <span class="dash_badge is_draft">Draft</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ post.counted_views|intcomma }}</td>
+                    <td>
+                        <a class="dash_link" href="{% url 'dashboard:post_detail' post.pk %}">
+                            {{ post.comments_count }}
+                        </a>
+                    </td>
+                    <td>{{ post.created_date|date:"M j, Y" }}</td>
+                    <td>
+                        <div class="dash_actions">
+                            <a class="dash_icon_btn" href="{{ post.get_absolute_url }}"
+                               title="Open on the blog" aria-label="Open {{ post.title }} on the blog">
+                                <i class="fa-regular fa-eye" aria-hidden="true"></i>
+                            </a>
+                            <a class="dash_icon_btn" href="{% url 'dashboard:post_edit' post.pk %}"
+                               title="Edit" aria-label="Edit {{ post.title }}">
+                                <i class="fa-solid fa-pen" aria-hidden="true"></i>
+                            </a>
+                            <a class="dash_icon_btn is_danger" href="{% url 'dashboard:post_delete' post.pk %}"
+                               title="Delete" aria-label="Delete {{ post.title }}">
+                                <i class="fa-regular fa-trash-can" aria-hidden="true"></i>
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if posts.has_other_pages %}
+    <nav class="dash_pagination" aria-label="Posts pages">
+        {% if posts.has_previous %}
+        <a href="?tab={{ tab }}{% if query %}&amp;q={{ query|urlencode }}{% endif %}&amp;page={{ posts.previous_page_number }}">
+            <i class="fa-solid fa-angle-left" aria-hidden="true"></i> Newer
+        </a>
+        {% endif %}
+        <span>Page {{ posts.number }} of {{ posts.paginator.num_pages }}</span>
+        {% if posts.has_next %}
+        <a href="?tab={{ tab }}{% if query %}&amp;q={{ query|urlencode }}{% endif %}&amp;page={{ posts.next_page_number }}">
+            Older <i class="fa-solid fa-angle-right" aria-hidden="true"></i>
+        </a>
+        {% endif %}
+    </nav>
+    {% endif %}
+    {% else %}
+    <div class="dash_empty">
+        <i class="fa-regular fa-map" aria-hidden="true"></i>
+        {% if query %}
+        <p class="mb-1">No post matches “{{ query }}”.</p>
+        <a class="dash_btn dash_btn_ghost" href="{% url 'dashboard:post_list' %}">Clear the search</a>
+        {% else %}
+        <p class="mb-1">Nothing in this list yet.</p>
+        <a class="dash_btn" href="{% url 'dashboard:post_create' %}">
+            <i class="fa-solid fa-plus" aria-hidden="true"></i> Write a post
+        </a>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

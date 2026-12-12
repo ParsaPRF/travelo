@@ -62,6 +62,9 @@
                                             {% if request.user.is_authenticated %}
                                             <li><a href="#">{{ request.user.username }} <i class="fa-solid fa-angle-down"></i></a>
                                                 <ul class="submenu">
+                                                    <li><a href="{% url 'dashboard:overview' %}">Dashboard</a></li>
+                                                    <li><a href="{% url 'dashboard:post_list' %}">My posts</a></li>
+                                                    <li><a href="{% url 'dashboard:profile' %}">Profile</a></li>
                                                     <li><a href="{% url 'accounts:logout' %}">Logout</a></li>
                                                 </ul>
                                             </li>

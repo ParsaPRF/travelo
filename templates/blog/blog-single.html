@@ -39,7 +39,7 @@
                         {% endwith %}
 
                         <div class="post_meta">
-                            <span><i class="fa-regular fa-user"></i>{{ post.author.get_full_name|default:post.author.username }}</span>
+                            <span class="post_author">{% if post.author.profile.avatar %}<img class="post_author_avatar" src="{{ post.author.profile.avatar.url }}" alt="">{% else %}<i class="fa-regular fa-user"></i>{% endif %}{{ post.author.profile.display_name }}</span>
                             <span><i class="fa-regular fa-calendar"></i>{{ post.published_date|date:"M d, Y" }}</span>
                             <span><i class="fa-regular fa-eye"></i>{{ post.counted_views }} views</span>
                             <span><i class="fa-regular fa-comment"></i>{{ comments|length }} comment{{ comments|length|pluralize }}</span>
@@ -95,6 +95,20 @@
                             <span class="comment_date">{{ comment.created_date|date:"M d, Y" }}</span>
                         </div>
                         <p class="comment_message">{{ comment.message|linebreaksbr }}</p>
+                        {% for reply in comment.replies.all %}
+                        <div class="comment_reply">
+                            <div class="comment_reply_head">
+                                {% if reply.author.profile.avatar %}
+                                <img class="comment_reply_avatar" src="{{ reply.author.profile.avatar.url }}" alt="">
+                                {% else %}
+                                <span class="comment_avatar"><i class="fa-regular fa-user"></i></span>
+                                {% endif %}
+                                <strong>{{ reply.author.profile.display_name }}</strong>
+                                <span class="comment_date">{{ reply.created_date|date:"M d, Y" }}</span>
+                            </div>
+                            <p class="comment_message">{{ reply.message|linebreaksbr }}</p>
+                        </div>
+                        {% endfor %}
                     </div>
                     {% empty %}
                     <div class="blog_empty">

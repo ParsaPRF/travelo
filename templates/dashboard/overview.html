@@ -1,0 +1,178 @@
+{% extends 'dashboard/base_dashboard.html' %}
+{% load humanize %}
+
+{% block dash_title %}Overview{% endblock %}
+{% block dash_heading %}Overview{% endblock %}
+
+{% block dash_content %}
+<div class="row g-3">
+    <div class="col-sm-6 col-xl-3">
+        <div class="dash_stat">
+            <span class="dash_stat_icon is_teal"><i class="fa-solid fa-newspaper" aria-hidden="true"></i></span>
+            <span class="dash_stat_value">{{ counts.total }}</span>
+            <span class="dash_stat_label">posts</span>
+            <span class="dash_stat_note">{{ counts.published }} published · {{ counts.drafts }} draft{{ counts.drafts|pluralize }}</span>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="dash_stat">
+            <span class="dash_stat_icon is_orange"><i class="fa-solid fa-eye" aria-hidden="true"></i></span>
+            <span class="dash_stat_value">{{ total_views|intcomma }}</span>
+            <span class="dash_stat_label">visits</span>
+            <span class="dash_stat_note">on your posts</span>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="dash_stat">
+            <span class="dash_stat_icon is_blue"><i class="fa-regular fa-comment" aria-hidden="true"></i></span>
+            <span class="dash_stat_value">{{ total_comments }}</span>
+            <span class="dash_stat_label">comments</span>
+            <span class="dash_stat_note">
+                {% if pending_comments %}{{ pending_comments }} waiting for you{% else %}nothing waiting{% endif %}
+            </span>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="dash_stat">
+            <span class="dash_stat_icon is_purple"><i class="fa-regular fa-id-card" aria-hidden="true"></i></span>
+            <span class="dash_stat_value">{{ profile.completion }}%</span>
+            <span class="dash_stat_label">profile</span>
+            <span class="dash_stat_note"><a href="{% url 'dashboard:profile' %}">finish it</a></span>
+        </div>
+    </div>
+</div>
+
+{% if pending_comments %}
+<div class="dash_card dash_pending_card">
+    <div class="dash_card_body dash_inline_note">
+        <span class="dash_stat_icon is_blue"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i></span>
+        <div>
+            <strong>{{ pending_comments }} comment{{ pending_comments|pluralize }} waiting for approval.</strong>
+            <p class="mb-0">Open the post below, read the comment and approve or reply to it.</p>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<div class="dash_card">
+    <div class="dash_card_head">
+        <h2 class="dash_card_title">Your latest posts</h2>
+        <a class="dash_link" href="{% url 'dashboard:post_list' %}">All posts <i class="fa-solid fa-angle-right" aria-hidden="true"></i></a>
+    </div>
+
+    {% if recent_posts %}
+    <div class="table-responsive">
+        <table class="dash_table">
+            <thead>
+                <tr>
+                    <th scope="col">Post</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Visits</th>
+                    <th scope="col">Updated</th>
+                    <th scope="col" class="text-end">Manage</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for post in recent_posts %}
+                <tr>
+                    <td>
+                        <a class="dash_post_cell" href="{% url 'dashboard:post_detail' post.pk %}">
+                            <span class="dash_thumb">
+                                <img src="{{ post.image_url }}" alt="">
+                            </span>
+                            <span class="dash_post_cell_text">
+                                <strong>{{ post.title }}</strong>
+                                <span>{{ post.category.all|join:", "|default:"no category" }}</span>
+                            </span>
+                        </a>
+                    </td>
+                    <td>
+                        {% if post.is_published %}
+                        <span class="dash_badge is_live">Live</span>
+                        {% else %}
+                        <span class="dash_badge is_draft">Draft</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ post.counted_views|intcomma }}</td>
+                    <td>{{ post.updated_date|date:"M j, Y" }}</td>
+                    <td class="text-end">
+                        <a class="dash_icon_btn" href="{% url 'dashboard:post_edit' post.pk %}"
+                           title="Edit" aria-label="Edit {{ post.title }}">
+                            <i class="fa-solid fa-pen" aria-hidden="true"></i>
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="dash_empty">
+        <i class="fa-regular fa-map" aria-hidden="true"></i>
+        <p class="mb-1">Nothing written yet. The first post is the hardest one.</p>
+        <a class="dash_btn" href="{% url 'dashboard:post_create' %}">
+            <i class="fa-solid fa-plus" aria-hidden="true"></i> Write a post
+        </a>
+    </div>
+    {% endif %}
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="dash_card h-100">
+            <div class="dash_card_head">
+                <h2 class="dash_card_title">Latest feedback</h2>
+            </div>
+            {% if recent_comments %}
+            <ul class="dash_feedback_list">
+                {% for comment in recent_comments %}
+                <li>
+                    <div class="dash_feedback_head">
+                        <strong>{{ comment.name }}</strong>
+                        {% if comment.approved %}
+                        <span class="dash_badge is_live">Live</span>
+                        {% else %}
+                        <span class="dash_badge is_draft">Pending</span>
+                        {% endif %}
+                    </div>
+                    <p class="dash_feedback_post">{{ comment.post.title }}</p>
+                    <p class="dash_feedback_text">{{ comment.message|truncatechars:110 }}</p>
+                    <a class="dash_link" href="{% url 'dashboard:post_detail' comment.post.pk %}">Answer it</a>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <div class="dash_empty is_small">
+                <i class="fa-regular fa-comment-dots" aria-hidden="true"></i>
+                <p class="mb-0">No comments yet. They land here as soon as someone writes one.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="dash_card h-100">
+            <div class="dash_card_head">
+                <h2 class="dash_card_title">Shortcuts</h2>
+            </div>
+            <div class="dash_shortcuts">
+                <a class="dash_shortcut" href="{% url 'dashboard:post_create' %}">
+                    <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                    <span>Write a new post</span>
+                </a>
+                <a class="dash_shortcut" href="{% url 'dashboard:post_list' %}?tab=drafts">
+                    <i class="fa-regular fa-file-lines" aria-hidden="true"></i>
+                    <span>Continue a draft</span>
+                </a>
+                <a class="dash_shortcut" href="{% url 'dashboard:profile' %}">
+                    <i class="fa-regular fa-user" aria-hidden="true"></i>
+                    <span>Update your profile</span>
+                </a>
+                <a class="dash_shortcut" href="{% url 'blog:author' author_username=user.username %}">
+                    <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+                    <span>See your public page</span>
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

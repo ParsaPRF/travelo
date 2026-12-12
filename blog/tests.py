@@ -3,7 +3,7 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from blog.models import Category, Comment, Post
+from blog.models import Category, Comment, CommentReply, Post
 
 
 NO_DATE = object()  # a real None means "no published_date"
@@ -147,3 +147,102 @@ class ExcerptTests(TestCase):
 
         result = excerpt('one two three four five six', word_limit=3)
         self.assertEqual(result, 'one two three ...')
+
+class CommentReplyTests(PostFactoryMixin, TestCase):
+    """The answer the author writes under a comment on their own post."""
+
+    def setUp(self):
+        self.post = self.make_post(title='With feedback')
+        self.author = self.post.author
+        self.author.first_name = 'Maya'
+        self.author.last_name = 'Naderi'
+        self.author.save()
+
+    def make_comment(self, approved=True, message='a lovely read'):
+        return Comment.objects.create(
+            post=self.post, name='Ada', email='ada@example.com',
+            message=message, approved=approved,
+        )
+
+    def test_the_answer_shows_under_the_comment(self):
+        comment = self.make_comment()
+        CommentReply.objects.create(
+            comment=comment, author=self.author, message='Thanks Ada!'
+        )
+
+        response = self.client.get(self.post.get_absolute_url())
+
+        self.assertContains(response, 'Thanks Ada!')
+        self.assertContains(response, 'Maya Naderi')
+
+    def test_the_answer_hides_with_an_unapproved_comment(self):
+        comment = self.make_comment(approved=False)
+        CommentReply.objects.create(
+            comment=comment, author=self.author, message='Secret answer'
+        )
+
+        response = self.client.get(self.post.get_absolute_url())
+
+        self.assertNotContains(response, 'Secret answer')
+
+    def test_answers_keep_the_order_they_were_written_in(self):
+        comment = self.make_comment()
+        CommentReply.objects.create(
+            comment=comment, author=self.author, message='First answer'
+        )
+        CommentReply.objects.create(
+            comment=comment, author=self.author, message='Second answer'
+        )
+
+        html = self.client.get(self.post.get_absolute_url()).content.decode()
+
+        self.assertLess(html.index('First answer'), html.index('Second answer'))
+
+    def test_the_post_page_counts_do_not_include_the_answers(self):
+        comment = self.make_comment()
+        CommentReply.objects.create(
+            comment=comment, author=self.author, message='one'
+        )
+
+        response = self.client.get(self.post.get_absolute_url())
+
+        self.assertEqual(len(response.context['comments']), 1)
+
+
+class AuthorProfileTests(PostFactoryMixin, TestCase):
+    """The public half of the dashboard profile: the author page."""
+
+    def setUp(self):
+        self.post = self.make_post(title='By the author')
+        self.author = self.post.author
+        self.author.first_name = 'Maya'
+        self.author.last_name = 'Naderi'
+        self.author.save()
+        profile = self.author.profile
+        profile.bio = 'Slow trains and long walks.'
+        profile.location = 'Tehran'
+        profile.website = 'https://maya.example.com'
+        profile.save()
+
+    def test_the_author_page_shows_the_profile(self):
+        response = self.client.get(
+            reverse('blog:author', kwargs={'author_username': 'author'})
+        )
+
+        self.assertContains(response, 'Maya Naderi')
+        self.assertContains(response, 'Slow trains and long walks.')
+        self.assertContains(response, 'Tehran')
+        self.assertContains(response, 'maya.example.com')
+        self.assertContains(response, 'By the author')
+
+    def test_the_byline_prefers_the_profile_name(self):
+        response = self.client.get(self.post.get_absolute_url())
+
+        self.assertContains(response, 'Maya Naderi')
+
+    def test_an_unknown_author_is_a_404(self):
+        response = self.client.get(
+            reverse('blog:author', kwargs={'author_username': 'nobody'})
+        )
+
+        self.assertEqual(response.status_code, 404)

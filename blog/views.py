@@ -1,4 +1,5 @@
 from django.contrib import messages
+from django.contrib.auth import get_user_model
 from django.core.paginator import Paginator
 from django.db.models import F
 from django.shortcuts import get_object_or_404, redirect, render
@@ -30,9 +31,12 @@ def blog_view(request, **kwargs):
     if cat_name is not None:
         posts = posts.filter(category__name=cat_name)
 
+    author = None
     author_username = kwargs.get('author_username')
     if author_username is not None:
-        posts = posts.filter(author__username=author_username)
+        # an unknown name is a 404, not an empty list that looks like a blog
+        author = get_object_or_404(get_user_model(), username=author_username)
+        posts = posts.filter(author=author)
 
     tag_name = kwargs.get('tag_name')
     if tag_name is not None:
@@ -51,6 +55,7 @@ def blog_view(request, **kwargs):
         'posts': page_obj,
         'cat_name': cat_name,
         'author_username': author_username,
+        'author': author,
         'tag_name': tag_name,
     }
     return render(request, 'blog/blog-home.html', context)
@@ -84,7 +89,9 @@ def blog_single(request, pid):
         counted.append(post.id)
         request.session['counted_posts'] = counted
 
-    comments = Comment.objects.filter(post=post, approved=True)
+    comments = Comment.objects.filter(post=post, approved=True).prefetch_related(
+        'replies__author__profile'
+    )
 
     prev_post = published_posts().filter(
         created_date__lt=post.created_date

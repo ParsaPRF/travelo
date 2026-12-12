@@ -1,7 +1,7 @@
 from django.contrib import admin
 from django_summernote.admin import SummernoteModelAdmin
 
-from blog.models import Category, Comment, Post
+from blog.models import Category, Comment, CommentReply, Post
 
 
 @admin.register(Post)
@@ -40,3 +40,10 @@ class CommentAdmin(admin.ModelAdmin):
 @admin.register(Category)
 class CategoryAdmin(admin.ModelAdmin):
     search_fields = ('name',)
+
+
+@admin.register(CommentReply)
+class CommentReplyAdmin(admin.ModelAdmin):
+    list_display = ('author', 'comment', 'created_date')
+    search_fields = ('author__username', 'message', 'comment__name')
+    autocomplete_fields = ('author', 'comment')
