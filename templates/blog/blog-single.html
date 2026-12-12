@@ -66,14 +66,24 @@
                 <nav class="post_nav" aria-label="Post navigation">
                     {% if prev_post %}
                     <a href="{{ prev_post.get_absolute_url }}" class="post_nav_link">
-                        <span class="post_nav_label"><i class="fa-solid fa-angle-left me-1"></i>Previous post</span>
-                        <span class="post_nav_title">{{ prev_post.title }}</span>
+                        <span class="post_nav_thumb">
+                            <img src="{{ prev_post.image_url }}" alt="" loading="lazy">
+                        </span>
+                        <span class="post_nav_text">
+                            <span class="post_nav_label"><i class="fa-solid fa-angle-left me-1"></i>Previous post</span>
+                            <span class="post_nav_title">{{ prev_post.title }}</span>
+                        </span>
                     </a>
                     {% endif %}
                     {% if next_post %}
                     <a href="{{ next_post.get_absolute_url }}" class="post_nav_link is_next">
-                        <span class="post_nav_label">Next post<i class="fa-solid fa-angle-right ms-1"></i></span>
-                        <span class="post_nav_title">{{ next_post.title }}</span>
+                        <span class="post_nav_text">
+                            <span class="post_nav_label">Next post<i class="fa-solid fa-angle-right ms-1"></i></span>
+                            <span class="post_nav_title">{{ next_post.title }}</span>
+                        </span>
+                        <span class="post_nav_thumb">
+                            <img src="{{ next_post.image_url }}" alt="" loading="lazy">
+                        </span>
                     </a>
                     {% endif %}
                 </nav>

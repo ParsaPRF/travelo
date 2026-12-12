@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from django.contrib.auth.models import User
 from django.test import TestCase
 from django.urls import reverse
@@ -207,6 +209,37 @@ class CommentReplyTests(PostFactoryMixin, TestCase):
         response = self.client.get(self.post.get_absolute_url())
 
         self.assertEqual(len(response.context['comments']), 1)
+
+
+class PostNavTests(PostFactoryMixin, TestCase):
+    """The previous/next cards carry the neighbour cover in a fixed box."""
+
+    def test_the_nav_cards_show_the_neighbour_covers(self):
+        now = timezone.now()
+        older = self.make_post(title='Older trip', image='blog/italy.jpg')
+        middle = self.make_post(title='Middle trip', image='blog/iran.jpg')
+        newer = self.make_post(title='Newer trip', image='blog/nepal.jpg')
+        Post.objects.filter(pk=older.pk).update(created_date=now - timedelta(days=2))
+        Post.objects.filter(pk=middle.pk).update(created_date=now - timedelta(days=1))
+        Post.objects.filter(pk=newer.pk).update(created_date=now)
+
+        response = self.client.get(middle.get_absolute_url())
+
+        self.assertEqual(response.context['prev_post'], older)
+        self.assertEqual(response.context['next_post'], newer)
+        self.assertContains(response, 'post_nav_thumb')
+        self.assertContains(response, older.image.url)
+        self.assertContains(response, newer.image.url)
+
+    def test_a_neighbour_without_a_cover_gets_the_placeholder(self):
+        now = timezone.now()
+        self.make_post(title='Middle trip')
+        bare = self.make_post(title='No cover trip')
+        Post.objects.filter(pk=bare.pk).update(created_date=now - timedelta(days=1))
+
+        response = self.client.get(bare.get_absolute_url())
+
+        self.assertContains(response, 'img/blog/placeholder.jpg')
 
 
 class AuthorProfileTests(PostFactoryMixin, TestCase):
