@@ -183,6 +183,28 @@ POSTS = [
         'tip': 'Use the Opal card for everything, single paper tickets cost about '
                'double.',
     },
+    {
+        'title': 'Isfahan, the bridge with thirty-three arches',
+        'category': 'Iran',
+        'photo': 'iran.jpg',
+        'author': 'mamad',
+        'days_ago': 8,
+        'views': 890,
+        'tags': ['iran', 'isfahan', 'architecture'],
+        'body': [
+            'Si-o-se Pol is the bridge everybody photographs, but the arches are only '
+            'the bottom half: the upper level is a covered walkway where half the '
+            'city sits in the shade in the afternoon, and nobody is in a hurry to '
+            'leave.',
+            'The Zayandeh Rud has been dry for years, so you can walk the riverbed '
+            'instead of the deck, and that is the view that shows how long the '
+            'bridge really is. Naqsh-e Jahan square is the other half of the trip: '
+            'the Sheikh Lotfollah dome goes from cream to pink as the sun moves, and '
+            'the locals come out with picnic blankets in the late afternoon.',
+        ],
+        'tip': 'Come back to the bridge after dark, the arches light up and the dry '
+               'riverbed fills with tea and conversations.',
+    },
 ]
 
 COMMENTS = [
