@@ -41,6 +41,14 @@ python manage.py seed_demo          # safe to run more than once
 python manage.py seed_demo --reset  # wipe the blog posts first
 ```
 
+`db.sqlite3` is tracked, so the rows you add while trying the site make the
+file show up as modified. If you would rather keep your local data out of
+`git status`, run this once per clone:
+
+```bash
+git update-index --skip-worktree db.sqlite3
+```
+
 Accounts it creates (all with the same demo password, this is not a real site):
 
 | user    | password | what it is            |
