@@ -255,11 +255,13 @@ class TestimonialTests(TestCase):
     def test_the_section_is_gone_without_published_quotes(self):
         self.assertNotIn('testmonial_active', self.home())
 
-    def test_a_person_without_a_picture_gets_the_template_portrait(self):
+    def test_a_person_without_a_picture_gets_a_generic_person(self):
         self.quote(self.user, 'A quote.')
         html = self.home()
-        self.assertIn('img/testmonial/author', html)
-        self.assertIn('alt="Elif Kaya"', html)
+        # the neutral person, not one of the stock portraits
+        self.assertIn('author_thumb_blank', html)
+        self.assertIn('fa-regular fa-user', html)
+        self.assertNotIn('img/testmonial/author', html)
 
     def test_the_profile_picture_replaces_the_template_portrait(self):
         self.quote(self.user, 'A quote.')

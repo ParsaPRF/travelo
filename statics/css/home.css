@@ -258,3 +258,20 @@
 /* the little quote bubble sits on a photo now, so it needs its own shadow */
 .testimonial_area .single_testmonial .author_thumb::before {
   box-shadow: 0 6px 18px rgba(4, 14, 39, 0.18); }
+
+/* a real profile picture is often square: clip it into the round frame */
+.testimonial_area .single_testmonial .author_thumb img {
+  border-radius: 50%; }
+
+/* ---------- no profile picture yet: a neutral person, not a stock photo --- */
+.testimonial_area .single_testmonial .author_thumb .author_thumb_blank {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: #eaf6f8;
+  border: 1px solid rgba(30, 198, 182, 0.35);
+  color: #17a89c;
+  font-size: 42px; }

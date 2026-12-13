@@ -252,7 +252,9 @@
                                         {% if testimonial.avatar_url %}
                                         <img src="{{ testimonial.avatar_url }}" alt="{{ testimonial.author_name }}" loading="lazy">
                                         {% else %}
-                                        <img src="{% static 'img/testmonial/author.png' %}" alt="{{ testimonial.author_name }}" loading="lazy">
+                                        <span class="author_thumb_blank" role="img" aria-label="{{ testimonial.author_name }}">
+                                            <i class="fa-regular fa-user" aria-hidden="true"></i>
+                                        </span>
                                         {% endif %}
                                     </div>
                                     <p>"{{ testimonial.quote }}"</p>
