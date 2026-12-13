@@ -120,11 +120,19 @@ class HomePageTests(TestCase):
         self.assertEqual(response.context['destinations'], [])
         self.assertEqual(response.context['popular_places'], [])
 
-    def test_video_block_points_at_a_real_youtube_url(self):
+    def test_the_video_button_opens_youtube_directly(self):
         response = self.client.get(reverse('website:index'))
-        self.assertIn('youtube.com/watch', response.context['video_url'])
+        html = response.content.decode()
+        video_url = response.context['video_url']
+        self.assertIn('youtube.com/watch', video_url)
         self.assertTrue(response.context['video_id'])
-        self.assertIn(response.context['video_id'], response.content.decode())
+        self.assertIn(response.context['video_id'], html)
+        # the play button is a plain link now: no lightbox class for main.js to
+        # turn into a popup, and no second "Watch on YouTube" pill beside it
+        self.assertIn('class="video_play_button" href="%s"' % video_url, html)
+        self.assertNotIn('popup-video', html)
+        self.assertNotIn('video_open_link', html)
+        self.assertNotIn('Watch on YouTube', html)
 
     def test_footer_destinations_are_the_same_categories(self):
         response = self.client.get(reverse('website:index'))

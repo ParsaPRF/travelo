@@ -131,37 +131,7 @@
   overflow: hidden;
 }
 
-/* ---------- enjoy video: play button plus a plain link ---------- */
-.video_area .video_wrap .video_icon a.video_open_link {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  width: auto;
-  height: auto;
-  padding: 12px 22px;
-  border: 1px solid rgba(255, 255, 255, 0.7);
-  border-radius: 30px;
-  background: transparent;
-  color: #fff;
-  font-family: "Rubik", sans-serif;
-  font-size: 14px;
-  line-height: 1.2;
-  text-align: center;
-  text-decoration: none;
-  transition: 0.3s;
-}
-
-.video_area .video_wrap .video_icon a.video_open_link:hover {
-  background: var(--home-red);
-  border-color: var(--home-red);
-  color: #fff;
-}
-
-.video_area .video_wrap .video_icon a.video_open_link i {
-  position: static;
-  font-size: 12px;
-  line-height: 1;
-}
+/* ---------- enjoy video: the play button itself opens YouTube ---------- */
 
 /* ---------- newsletter form lines up with the row without inline css ---------- */
 .mail_form .newsletter_form {
