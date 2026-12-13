@@ -11,6 +11,7 @@ from django.utils import timezone
 from blog.models import Category, Post
 from website.management.commands.seed_demo import POSTS
 from website.models import Contact, Newsletter
+from website.social import SOCIAL_LINKS
 
 
 class PagesTests(TestCase):
@@ -137,6 +138,17 @@ class HomePageTests(TestCase):
     def test_footer_destinations_are_the_same_categories(self):
         response = self.client.get(reverse('website:index'))
         self.assertIn('href="/blog/category/Italy/"', response.content.decode())
+
+    def test_social_icons_open_travel_pages_not_placeholders(self):
+        html = self.client.get(reverse('website:index')).content.decode()
+        for network, url in SOCIAL_LINKS.items():
+            with self.subTest(network=network):
+                self.assertIn('href="%s"' % url, html)
+        # the header and the footer both used to point at "#"
+        self.assertNotIn('href="#"><i class="fa-brands', html)
+        for url in SOCIAL_LINKS.values():
+            with self.subTest(url=url):
+                self.assertTrue(url.startswith('https://'))
 
 
 @override_settings(MEDIA_ROOT=tempfile.mkdtemp(prefix='travelo-test-media-'))
