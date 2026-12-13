@@ -16,7 +16,15 @@ from django.views.decorators.http import require_POST
 from blog.models import Comment, Post
 from website.models import Testimonial
 
-from .forms import MAX_AVATAR_MB, PostForm, ProfileForm, ReplyForm, TestimonialForm
+from .forms import (
+    COVER_ACCEPT,
+    MAX_AVATAR_MB,
+    MAX_COVER_MB,
+    PostForm,
+    ProfileForm,
+    ReplyForm,
+    TestimonialForm,
+)
 
 
 def _own_post(request, pk):
@@ -29,20 +37,41 @@ def _now():
 
 
 def _live_posts(user):
-    """The posts a reader can see right now: published and the date is due."""
-    return Post.objects.filter(author=user, status=True, published_date__lte=_now())
+    """The posts a reader can see right now: published, dated, not private."""
+    return Post.objects.filter(
+        author=user, status=True, published_date__lte=_now(), is_private=False
+    )
+
+
+def _scheduled_posts(user):
+    """Published flag on, date still in the future."""
+    return Post.objects.filter(
+        author=user, status=True, published_date__gt=_now()
+    )
+
+
+def _private_posts(user):
+    """Live but only for their author."""
+    return Post.objects.filter(
+        author=user, status=True, published_date__lte=_now(), is_private=True
+    )
 
 
 def _post_counts(user):
     posts = Post.objects.filter(author=user)
-    # everything that is not live is a draft. Going through pks instead of
-    # exclude(status=True, published_date__lte=now) keeps a row whose status
-    # says published but has no date, a NULL comparison would count it twice.
+    # everything that is not live or scheduled is a draft. Going through pks
+    # keeps a row whose status says published but has no date, a NULL
+    # comparison would count it twice.
     live = _live_posts(user).values('pk')
+    scheduled = _scheduled_posts(user).values('pk')
+    private = _private_posts(user).values('pk')
     return {
         'posts': posts,
         'published': live.count(),
-        'drafts': posts.exclude(pk__in=live).count(),
+        'scheduled': scheduled.count(),
+        'private': private.count(),
+        # a post is a draft when it is neither live, nor scheduled, nor private
+        'drafts': posts.exclude(pk__in=live).exclude(pk__in=scheduled).exclude(pk__in=private).count(),
         'total': posts.count(),
     }
 
@@ -131,6 +160,34 @@ def testimonial_edit(request):
     })
 
 
+def _saved_message(post):
+    """Say what just happened, because "saved" hides a schedule."""
+    if post.is_scheduled:
+        return (
+            f'“{post.title}” is scheduled for '
+            f'{timezone.localtime(post.published_date):%b %d, %H:%M}.'
+        )
+    if post.is_private:
+        return f'“{post.title}” is saved as a private post.'
+    if post.is_published:
+        return f'“{post.title}” is live on the blog.'
+    return f'“{post.title}” is saved as a draft.'
+
+
+def _form_context(form, post):
+    """Everything the post form needs, including the grouped categories."""
+    selected = form['category'].value() or []
+    return {
+        'form': form,
+        'post': post,
+        'active': 'posts',
+        'category_groups': form.category_groups,
+        'selected_category_ids': [str(pk) for pk in selected],
+        'cover_accept': COVER_ACCEPT,
+        'max_cover_mb': MAX_COVER_MB,
+    }
+
+
 @login_required
 def post_list(request):
     counts = _post_counts(request.user)
@@ -139,11 +196,17 @@ def post_list(request):
     ).prefetch_related('category')
 
     live = _live_posts(request.user).values('pk')
+    scheduled = _scheduled_posts(request.user).values('pk')
+    private = _private_posts(request.user).values('pk')
     tab = request.GET.get('tab', 'all')
     if tab == 'published':
         posts = posts.filter(pk__in=live)
+    elif tab == 'scheduled':
+        posts = posts.filter(pk__in=scheduled)
+    elif tab == 'private':
+        posts = posts.filter(pk__in=private)
     elif tab == 'drafts':
-        posts = posts.exclude(pk__in=live)
+        posts = posts.exclude(pk__in=live).exclude(pk__in=scheduled).exclude(pk__in=private)
     else:
         tab = 'all'
 
@@ -173,13 +236,13 @@ def post_create(request):
     )
     if request.method == 'POST' and form.is_valid():
         post = form.save()
-        messages.success(request, f'“{post.title}” is saved.')
+        messages.success(request, _saved_message(post))
         return redirect('dashboard:post_detail', pk=post.pk)
 
     return render(
         request,
         'dashboard/post_form.html',
-        {'form': form, 'post': None, 'active': 'posts'},
+        _form_context(form, None),
     )
 
 
@@ -189,13 +252,13 @@ def post_edit(request, pk):
     form = PostForm(request.POST or None, request.FILES or None, instance=post)
     if request.method == 'POST' and form.is_valid():
         post = form.save()
-        messages.success(request, f'“{post.title}” is saved.')
+        messages.success(request, _saved_message(post))
         return redirect('dashboard:post_detail', pk=post.pk)
 
     return render(
         request,
         'dashboard/post_form.html',
-        {'form': form, 'post': post, 'active': 'posts'},
+        _form_context(form, post),
     )
 
 

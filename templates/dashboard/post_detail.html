@@ -12,7 +12,11 @@
         </div>
         <div class="dash_post_head_text">
             <div class="dash_badges">
-                {% if post.is_published %}
+                {% if post.is_scheduled %}
+                <span class="dash_badge is_scheduled">Scheduled</span>
+                {% elif post.is_private and post.is_published %}
+                <span class="dash_badge is_private">Private</span>
+                {% elif post.is_published %}
                 <span class="dash_badge is_live">Live on the blog</span>
                 {% else %}
                 <span class="dash_badge is_draft">Draft</span>

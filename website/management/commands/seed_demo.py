@@ -276,11 +276,33 @@ class Command(BaseCommand):
             self.stdout.write('user {} ready'.format(username))
 
     def make_categories(self):
+        """The theme tree the dashboard groups its checkboxes by."""
+        themes = {
+            'Destinations': [],
+            'Moving abroad': [
+                'Visas & residency', 'Cost of living', 'First 90 days',
+                'Moving with family',
+            ],
+            'Study & work': ['Study abroad', 'Work abroad', 'Remote work'],
+            'Travel styles': [
+                'City breaks', 'Beach escapes', 'Mountain treks',
+                'Food & culture', 'Budget travel',
+            ],
+        }
+        parents = {}
+        for name, children in themes.items():
+            parents[name], _ = Category.objects.get_or_create(name=name, parent=None)
+            for child in children:
+                Category.objects.get_or_create(name=child, parent=parents[name])
+
         categories = {}
         for post in POSTS:
             name = post['category']
             if name not in categories:
-                categories[name], _ = Category.objects.get_or_create(name=name)
+                # every story in the demo is about a place
+                categories[name], _ = Category.objects.get_or_create(
+                    name=name, defaults={'parent': parents['Destinations']},
+                )
         return categories
 
     def make_posts(self, categories):

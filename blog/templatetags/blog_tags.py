@@ -6,9 +6,16 @@ from blog.models import Category, Comment, Post
 register = template.Library()
 
 
+def public_posts():
+    """The posts a reader may see: the same rule as the blog views."""
+    return Post.objects.filter(
+        status=True, published_date__lte=timezone.now(), is_private=False
+    )
+
+
 @register.simple_tag(name='totalposts')
 def total_posts():
-    return Post.objects.filter(status=True, published_date__lte=timezone.now()).count()
+    return public_posts().count()
 
 
 @register.simple_tag(name='comments_count')
@@ -26,15 +33,13 @@ def snippet(value, arg=20):
 
 @register.inclusion_tag('blog/blog-popular-posts.html')
 def latestposts(arg=3):
-    posts = Post.objects.filter(
-        status=True, published_date__lte=timezone.now()
-    ).order_by('-published_date')[:arg]
+    posts = public_posts().order_by('-published_date')[:arg]
     return {'posts': posts}
 
 
 @register.inclusion_tag('blog/blog-post-categories.html')
 def postcategories():
-    posts = Post.objects.filter(status=True, published_date__lte=timezone.now())
+    posts = public_posts()
     cat_dict = {}
     for category in Category.objects.all():
         count = posts.filter(category=category).count()

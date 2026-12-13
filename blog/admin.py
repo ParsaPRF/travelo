@@ -9,8 +9,8 @@ class PostAdmin(SummernoteModelAdmin):
     date_hierarchy = 'created_date'
     empty_value_display = '-empty-'
     list_display = ('title', 'author', 'category_list', 'counted_views', 'status',
-                    'login_require', 'published_date', 'created_date')
-    list_filter = ('status', 'author', 'category')
+                    'is_private', 'login_require', 'published_date', 'created_date')
+    list_filter = ('status', 'is_private', 'author', 'category')
     search_fields = ('title', 'content')
     summernote_fields = ('content',)
     filter_horizontal = ('category',)
@@ -39,7 +39,14 @@ class CommentAdmin(admin.ModelAdmin):
 
 @admin.register(Category)
 class CategoryAdmin(admin.ModelAdmin):
+    list_display = ('name', 'parent', 'is_parent_column')
+    list_filter = ('parent',)
     search_fields = ('name',)
+    autocomplete_fields = ('parent',)
+
+    @admin.display(description='group')
+    def is_parent_column(self, obj):
+        return obj.is_parent
 
 
 @admin.register(CommentReply)

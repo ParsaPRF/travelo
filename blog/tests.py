@@ -279,3 +279,90 @@ class AuthorProfileTests(PostFactoryMixin, TestCase):
         )
 
         self.assertEqual(response.status_code, 404)
+
+
+class PrivateAndScheduledPostTests(PostFactoryMixin, TestCase):
+    """A private post belongs to its author, a scheduled one belongs to nobody."""
+
+    def setUp(self):
+        self.author = User.objects.get_or_create(
+            username='author', defaults={'email': 'author@example.com'}
+        )[0]
+        self.reader = User.objects.create_user('reader', 'reader@example.com', 'p4ss!word')
+
+    def test_a_private_post_is_404_for_everyone_else(self):
+        post = self.make_post(is_private=True)
+
+        self.assertEqual(self.client.get(post.get_absolute_url()).status_code, 404)
+
+        self.client.force_login(self.reader)
+        self.assertEqual(self.client.get(post.get_absolute_url()).status_code, 404)
+
+    def test_the_author_can_open_a_private_post(self):
+        post = self.make_post(is_private=True)
+        self.client.force_login(self.author)
+
+        response = self.client.get(post.get_absolute_url())
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, post.title)
+
+    def test_a_private_post_is_kept_out_of_the_lists(self):
+        self.make_post(title='Hidden story', is_private=True)
+
+        for url in (reverse('blog:index'), reverse('blog:search')):
+            with self.subTest(url=url):
+                self.assertNotContains(self.client.get(url), 'Hidden story')
+
+    def test_a_scheduled_post_waits_for_its_date(self):
+        post = self.make_post(
+            title='Not yet', published_date=timezone.now() + timedelta(days=3)
+        )
+
+        self.assertEqual(self.client.get(post.get_absolute_url()).status_code, 404)
+        self.assertNotContains(self.client.get(reverse('blog:index')), 'Not yet')
+
+    def test_a_scheduled_post_appears_once_the_date_passes(self):
+        post = self.make_post(
+            title='Due now', published_date=timezone.now() - timedelta(minutes=1)
+        )
+
+        self.assertEqual(self.client.get(post.get_absolute_url()).status_code, 200)
+
+    def test_the_feed_and_the_sitemap_keep_the_private_post_out(self):
+        self.make_post(title='Hidden story', is_private=True)
+
+        self.assertNotContains(self.client.get(reverse('blog:feed')), 'Hidden story')
+        self.assertNotContains(self.client.get('/sitemap.xml'), 'Hidden story')
+
+
+class CategoryTreePageTests(PostFactoryMixin, TestCase):
+    """A theme page brings the countries under it, a country page does not."""
+
+    def setUp(self):
+        # the migration already made the real tree, so these rows have their
+        # own names and cannot be confused with it
+        self.destinations = Category.objects.create(name='Places (test)')
+        self.italy = Category.objects.create(name='Italy (test)', parent=self.destinations)
+        self.visas = Category.objects.create(name='Visas (test)')
+
+    def test_a_theme_page_lists_the_posts_of_its_countries(self):
+        post = self.make_post(title='Cinque Terre in the rain')
+        post.category.add(self.italy)
+
+        response = self.client.get(reverse('blog:category', args=['Places (test)']))
+
+        self.assertContains(response, 'Cinque Terre in the rain')
+
+    def test_a_country_page_does_not_bring_its_sibling_countries(self):
+        italy_post = self.make_post(title='Rome notes')
+        italy_post.category.add(self.italy)
+        other = Category.objects.create(name='Brazil (test)', parent=self.destinations)
+        brazil_post = self.make_post(title='Rio notes')
+        brazil_post.category.add(other)
+
+        response = self.client.get(reverse('blog:category', args=['Italy (test)']))
+
+        # the sidebar may show other recent posts, the list under the heading
+        # is what this page filters
+        self.assertEqual([post.title for post in response.context['posts']], ['Rome notes'])

@@ -1,4 +1,6 @@
 """Forms behind the dashboard pages."""
+import os
+
 from django import forms
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
@@ -13,6 +15,14 @@ from website.models import Testimonial
 # filling the disk with 40MB uploads
 MAX_AVATAR_MB = 3
 ALLOWED_AVATAR_TYPES = ('image/jpeg', 'image/png', 'image/webp', 'image/gif')
+
+# the cover of a post is a picture, not a place to park a PDF or a script
+MAX_COVER_MB = 5
+ALLOWED_COVER_TYPES = ('image/jpeg', 'image/png', 'image/webp', 'image/gif')
+ALLOWED_COVER_FORMATS = ('JPEG', 'PNG', 'WEBP', 'GIF')
+ALLOWED_COVER_SUFFIXES = ('.jpg', '.jpeg', '.png', '.webp', '.gif')
+# what the file picker offers, and what a drag and drop accepts
+COVER_ACCEPT = ','.join(ALLOWED_COVER_TYPES)
 
 
 class ProfileForm(forms.ModelForm):
@@ -76,6 +86,41 @@ class ProfileForm(forms.ModelForm):
         user.save(update_fields=['first_name', 'last_name', 'email'])
 
 
+def category_groups():
+    """The category checkboxes, grouped under their parent.
+
+    Countries live under "Destinations", the rest are themes of their own, so
+    the writer picks "what happened" first and the place second.
+    """
+    groups = []
+    parents = (
+        # distinct() because filtering on the children join repeats the parent
+        Category.objects.filter(parent__isnull=True, children__isnull=False)
+        .distinct()
+        .prefetch_related('children')
+        .order_by('name')
+    )
+    for parent in parents:
+        groups.append({
+            'name': parent.name,
+            'parent': parent,
+            'items': [
+                {'pk': child.pk, 'name': child.name}
+                for child in parent.children.all().order_by('name')
+            ],
+        })
+    # a category that is nobody's child and has no children of its own
+    loose = [
+        {'pk': category.pk, 'name': category.name}
+        for category in Category.objects.filter(
+            parent__isnull=True, children__isnull=True
+        ).order_by('name')
+    ]
+    if loose:
+        groups.append({'name': 'Other', 'parent': None, 'items': loose})
+    return groups
+
+
 class PostForm(forms.ModelForm):
     """Write and edit a post without the admin site."""
 
@@ -91,6 +136,21 @@ class PostForm(forms.ModelForm):
         required=False,
         help_text='Off saves it as a draft only you can see.',
     )
+    is_private = forms.BooleanField(
+        label='Private',
+        required=False,
+        help_text='Live, but only you can open it. Readers get a 404.',
+    )
+    publish_at = forms.DateTimeField(
+        label='Publish at',
+        required=False,
+        input_formats=['%Y-%m-%dT%H:%M', '%Y-%m-%d %H:%M:%S', '%Y-%m-%d %H:%M'],
+        widget=forms.DateTimeInput(
+            attrs={'type': 'datetime-local'},
+            format='%Y-%m-%dT%H:%M',
+        ),
+        help_text='Leave empty to publish now. A future date keeps it scheduled.',
+    )
 
     class Meta:
         model = Post
@@ -101,6 +161,7 @@ class PostForm(forms.ModelForm):
             'category',
             'tags',
             'status',
+            'is_private',
             'login_require',
         )
         widgets = {
@@ -117,12 +178,48 @@ class PostForm(forms.ModelForm):
         # a new post starts published, the form is behind the login already
         if self.instance.pk is None and not self.is_bound:
             self.fields['status'].initial = True
+        # show the stored publish time in the browser's clock, not in UTC
+        if self.instance.pk and self.instance.published_date:
+            stored = timezone.localtime(self.instance.published_date).strftime(
+                '%Y-%m-%dT%H:%M'
+            )
+            self.fields['publish_at'].initial = stored
+            self.initial['publish_at'] = stored
+        self.category_groups = category_groups()
+
+    def clean_image(self):
+        """Only a real picture, in one of the four formats the site shows."""
+        image = self.cleaned_data.get('image')
+        # False means "drop the current cover", None means nothing chosen
+        if not image or image is False:
+            return image
+        if image.size > MAX_COVER_MB * 1024 * 1024:
+            raise ValidationError(
+                f'That picture is larger than {MAX_COVER_MB} MB.'
+            )
+        content_type = getattr(image, 'content_type', '')
+        if content_type and content_type not in ALLOWED_COVER_TYPES:
+            raise ValidationError('Use a JPEG, PNG, WebP or GIF picture.')
+        suffix = os.path.splitext(image.name)[1].lower()
+        if suffix not in ALLOWED_COVER_SUFFIXES:
+            raise ValidationError('The file has to end in .jpg, .png, .webp or .gif.')
+        # the form's ImageField already opened it with Pillow; this is the
+        # format it actually found, which the browser can lie about
+        picture = getattr(image, 'image', None)
+        picture_format = getattr(picture, 'format', None)
+        if picture_format and picture_format.upper() not in ALLOWED_COVER_FORMATS:
+            raise ValidationError('Use a JPEG, PNG, WebP or GIF picture.')
+        return image
 
     def save(self, commit=True):
         post = super().save(commit=False)
+        when = self.cleaned_data.get('publish_at')
         if self.cleaned_data.get('status'):
-            # publishing now: first publish stamps the date, a later edit keeps it
-            if post.published_date is None:
+            if when is not None:
+                # an explicit time wins: it can be now, or a schedule for later
+                post.published_date = when
+            elif post.published_date is None:
+                # first publish: stamp the date, a later edit keeps it
                 post.published_date = timezone.now()
         else:
             post.published_date = None

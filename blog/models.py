@@ -7,13 +7,33 @@ from taggit.managers import TaggableManager
 
 
 class Category(models.Model):
+    """A theme, with the countries of that theme under it.
+
+    The blog is organised by what kind of trip or move a story is about
+    ("Moving abroad", "Travel styles"), and a country is a sub-category of
+    "Destinations" - a country alone says nothing about what the post is.
+    """
+
     name = models.CharField(max_length=255)
+    parent = models.ForeignKey(
+        'self',
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name='children',
+    )
 
     class Meta:
+        ordering = ('name',)
         verbose_name_plural = 'categories'
 
     def __str__(self):
         return self.name
+
+    @property
+    def is_parent(self):
+        """A theme like "Destinations" that groups the countries under it."""
+        return self.parent_id is None and self.children.exists()
 
 
 class Post(models.Model):
@@ -26,6 +46,8 @@ class Post(models.Model):
     counted_views = models.IntegerField(default=0)
     status = models.BooleanField(default=False)
     login_require = models.BooleanField(default=False)
+    # a private post is live but only its author can open it
+    is_private = models.BooleanField(default=False)
     published_date = models.DateTimeField(null=True, blank=True)
     created_date = models.DateTimeField(auto_now_add=True)
     updated_date = models.DateTimeField(auto_now=True)
@@ -45,6 +67,27 @@ class Post(models.Model):
         if not self.status or not self.published_date:
             return False
         return self.published_date <= timezone.now()
+
+    @property
+    def is_scheduled(self):
+        """Published flag set, but the date in the future: it waits."""
+        if not self.status or not self.published_date:
+            return False
+        return self.published_date > timezone.now()
+
+    @property
+    def is_live(self):
+        """On the blog for readers: published, dated, and not private."""
+        return self.is_published and not self.is_private
+
+    @property
+    def state_label(self):
+        """One word for the dashboard tables."""
+        if self.is_scheduled:
+            return 'Scheduled'
+        if self.is_published:
+            return 'Private' if self.is_private else 'Live'
+        return 'Draft'
 
     @property
     def image_url(self):

@@ -24,25 +24,68 @@
         </div>
 
         <div class="dash_field_row">
+            {# cover: drop it here, or click to pick, and see it before saving #}
             <div class="dash_field">
                 <label class="dash_label" for="{{ form.image.id_for_label }}">Cover image</label>
+                <div class="dash_upload" data-cover-upload>
+                    <input class="dash_upload_input"
+                           type="file"
+                           name="{{ form.image.html_name }}"
+                           id="{{ form.image.id_for_label }}"
+                           accept="{{ cover_accept }}"
+                           data-cover-input>
+                    <input type="checkbox"
+                           name="{{ form.image.html_name }}-clear"
+                           id="{{ form.image.id_for_label }}-clear"
+                           class="dash_upload_clear_input"
+                           data-cover-clear-input>
+                    <label class="dash_upload_drop" for="{{ form.image.id_for_label }}" data-cover-drop>
+                        <span class="dash_upload_icon" aria-hidden="true">
+                            <i class="fa-solid fa-cloud-arrow-up"></i>
+                        </span>
+                        <span class="dash_upload_title">Drop a picture here</span>
+                        <span class="dash_upload_hint">or click to choose one</span>
+                        <span class="dash_upload_rules">JPEG, PNG, WebP or GIF · up to {{ max_cover_mb }} MB</span>
+                    </label>
+                    <div class="dash_upload_preview" data-cover-preview hidden>
+                        <img alt="Cover preview" data-cover-image>
+                        <div class="dash_upload_preview_bar">
+                            <span data-cover-name></span>
+                            <button type="button" class="dash_upload_clear" data-cover-clear>
+                                <i class="fa-solid fa-xmark" aria-hidden="true"></i> Remove
+                            </button>
+                        </div>
+                    </div>
+                </div>
                 {% if post.image %}
                 <p class="dash_current_image">
                     <img src="{{ post.image.url }}" alt="">
-                    <span>Current cover</span>
+                    <span>Current cover, replaced if you add a new one.</span>
                 </p>
                 {% endif %}
-                {{ form.image }}
                 <p class="dash_help">Optional. The post falls back to the site placeholder.</p>
             </div>
+
             <div class="dash_field">
                 <span class="dash_label">Categories</span>
-                <div class="dash_checkgrid">
-                    {{ form.category }}
+                {% for group in category_groups %}
+                <div class="dash_checkgroup">
+                    <span class="dash_checkgroup_title">{{ group.name }}</span>
+                    <div class="dash_checkgrid">
+                        {% for item in group.items %}
+                        <label for="id_category_{{ item.pk }}">
+                            <input type="checkbox" name="category" value="{{ item.pk }}"
+                                   id="id_category_{{ item.pk }}"
+                                   {% if item.pk|stringformat:"s" in selected_category_ids %}checked{% endif %}>
+                            {{ item.name }}
+                        </label>
+                        {% endfor %}
+                    </div>
                 </div>
-                {% if not form.category.field.queryset.exists %}
+                {% empty %}
                 <p class="dash_help">No category exists yet, you can save without one.</p>
-                {% endif %}
+                {% endfor %}
+                <p class="dash_help">Pick the theme of the story first, then the place with your editor.</p>
             </div>
         </div>
 
@@ -66,12 +109,36 @@
                 </span>
             </label>
             <label class="dash_check">
+                {{ form.is_private }}
+                <span>
+                    {{ form.is_private.label }}
+                    <small>{{ form.is_private.help_text }}</small>
+                </span>
+            </label>
+            <label class="dash_check">
                 {{ form.status }}
                 <span>
                     {{ form.status.label }}
                     <small>{{ form.status.help_text }}</small>
                 </span>
             </label>
+        </div>
+
+        <div class="dash_schedule">
+            <div class="dash_field">
+                <label class="dash_label" for="{{ form.publish_at.id_for_label }}">
+                    {{ form.publish_at.label }}
+                </label>
+                {{ form.publish_at }}
+                <p class="dash_help">{{ form.publish_at.help_text }}</p>
+            </div>
+            {% if post and post.is_scheduled %}
+            <p class="dash_note">
+                <i class="fa-regular fa-clock" aria-hidden="true"></i>
+                This post is waiting for
+                {{ post.published_date|date:"M j, Y" }} at {{ post.published_date|time:"H:i" }}.
+            </p>
+            {% endif %}
         </div>
 
         <div class="dash_form_actions">
@@ -86,4 +153,75 @@
         </div>
     </form>
 </div>
+
+<script>
+(function () {
+  var box = document.querySelector('[data-cover-upload]');
+  if (!box) return;
+  var input = box.querySelector('[data-cover-input]');
+  var drop = box.querySelector('[data-cover-drop]');
+  var preview = box.querySelector('[data-cover-preview]');
+  var image = box.querySelector('[data-cover-image]');
+  var name = box.querySelector('[data-cover-name]');
+  var clear = box.querySelector('[data-cover-clear]');
+  var clearInput = box.querySelector('[data-cover-clear-input]');
+  var allowedTypes = '{{ cover_accept }}'.split(',');
+
+  function show(file) {
+    if (!file) return;
+    if (allowedTypes.indexOf(file.type) === -1) {
+      input.value = '';
+      window.alert('That file is not a picture the site accepts. Use JPEG, PNG, WebP or GIF.');
+      return;
+    }
+    // a new pick cancels an earlier "remove the current cover"
+    if (clearInput) clearInput.checked = false;
+    var reader = new FileReader();
+    reader.onload = function (event) {
+      image.src = event.target.result;
+      name.textContent = file.name;
+      preview.hidden = false;
+      drop.hidden = true;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  input.addEventListener('change', function () {
+    show(input.files && input.files[0]);
+  });
+
+  ['dragenter', 'dragover'].forEach(function (type) {
+    drop.addEventListener(type, function (event) {
+      event.preventDefault();
+      drop.classList.add('is_over');
+    });
+  });
+
+  ['dragleave', 'drop'].forEach(function (type) {
+    drop.addEventListener(type, function (event) {
+      event.preventDefault();
+      drop.classList.remove('is_over');
+    });
+  });
+
+  drop.addEventListener('drop', function (event) {
+    var files = event.dataTransfer && event.dataTransfer.files;
+    if (!files || !files.length) return;
+    // hand the dropped file to the real input so the form posts it normally
+    var transfer = new DataTransfer();
+    transfer.items.add(files[0]);
+    input.files = transfer.files;
+    show(files[0]);
+  });
+
+  clear.addEventListener('click', function () {
+    input.value = '';
+    // tells Django to drop the stored file when the form is saved
+    if (clearInput) clearInput.checked = true;
+    image.removeAttribute('src');
+    preview.hidden = true;
+    drop.hidden = false;
+  });
+})();
+</script>
 {% endblock %}

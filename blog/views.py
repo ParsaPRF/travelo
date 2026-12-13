@@ -1,7 +1,8 @@
 from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.core.paginator import Paginator
-from django.db.models import F
+from django.db.models import F, Q
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.html import strip_tags
@@ -20,8 +21,10 @@ def excerpt(text, word_limit=20):
 
 
 def published_posts():
-    # only posts that are published and already dated
-    return Post.objects.filter(status=True, published_date__lte=timezone.now())
+    # only posts that are published, already dated, and not marked private
+    return Post.objects.filter(
+        status=True, published_date__lte=timezone.now(), is_private=False
+    )
 
 
 def blog_view(request, **kwargs):
@@ -29,7 +32,8 @@ def blog_view(request, **kwargs):
 
     cat_name = kwargs.get('cat_name')
     if cat_name is not None:
-        posts = posts.filter(category__name=cat_name)
+        # a parent category ("Destinations") also brings its countries along
+        posts = posts.filter(Q(category__name=cat_name) | Q(category__parent__name=cat_name))
 
     author = None
     author_username = kwargs.get('author_username')
@@ -62,7 +66,13 @@ def blog_view(request, **kwargs):
 
 
 def blog_single(request, pid):
-    post = get_object_or_404(published_posts(), pk=pid)
+    post = get_object_or_404(Post, pk=pid)
+    # a draft or a post scheduled for later does not exist for a reader yet
+    if not post.is_published:
+        raise Http404('No post matches the given query.')
+    # a private post is the author's own copy of the page, nobody else's
+    if post.is_private and post.author_id != request.user.id:
+        raise Http404('No post matches the given query.')
 
     if post.login_require and not request.user.is_authenticated:
         return redirect('accounts:login')

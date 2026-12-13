@@ -10,7 +10,9 @@ class BlogSitemap(Sitemap):
     priority = 0.5
 
     def items(self):
-        return Post.objects.filter(status=True, published_date__lte=timezone.now())
+        return Post.objects.filter(
+            status=True, published_date__lte=timezone.now(), is_private=False
+        )
 
     def lastmod(self, obj):
         return obj.published_date or obj.updated_date

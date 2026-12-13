@@ -14,7 +14,7 @@ class LatestEntriesFeed(Feed):
 
     def items(self):
         return Post.objects.filter(
-            status=True, published_date__lte=timezone.now()
+            status=True, published_date__lte=timezone.now(), is_private=False
         ).order_by('-published_date')[:20]
 
     def item_title(self, item):

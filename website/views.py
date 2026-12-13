@@ -21,8 +21,10 @@ NEW_POST_DAYS = 30
 
 
 def published_posts():
-    # same rule as the blog app: published flag plus a date in the past
-    return Post.objects.filter(status=True, published_date__lte=timezone.now())
+    # same rule as the blog app: published flag, a date in the past, no privacy
+    return Post.objects.filter(
+        status=True, published_date__lte=timezone.now(), is_private=False
+    )
 
 
 def youtube_id(url):

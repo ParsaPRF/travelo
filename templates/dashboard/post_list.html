@@ -16,6 +16,14 @@
                href="{% url 'dashboard:post_list' %}?tab=published{% if query %}&amp;q={{ query|urlencode }}{% endif %}">
                 Live <span>{{ counts.published }}</span>
             </a>
+            <a class="dash_tab {% if tab == 'scheduled' %}is_active{% endif %}"
+               href="{% url 'dashboard:post_list' %}?tab=scheduled{% if query %}&amp;q={{ query|urlencode }}{% endif %}">
+                Scheduled <span>{{ counts.scheduled }}</span>
+            </a>
+            <a class="dash_tab {% if tab == 'private' %}is_active{% endif %}"
+               href="{% url 'dashboard:post_list' %}?tab=private{% if query %}&amp;q={{ query|urlencode }}{% endif %}">
+                Private <span>{{ counts.private }}</span>
+            </a>
             <a class="dash_tab {% if tab == 'drafts' %}is_active{% endif %}"
                href="{% url 'dashboard:post_list' %}?tab=drafts{% if query %}&amp;q={{ query|urlencode }}{% endif %}">
                 Drafts <span>{{ counts.drafts }}</span>
@@ -61,10 +69,17 @@
                         </a>
                     </td>
                     <td>
-                        {% if post.is_published %}
+                        {% if post.is_scheduled %}
+                        <span class="dash_badge is_scheduled">Scheduled</span>
+                        {% elif post.is_private and post.is_published %}
+                        <span class="dash_badge is_private">Private</span>
+                        {% elif post.is_published %}
                         <span class="dash_badge is_live">Live</span>
                         {% else %}
                         <span class="dash_badge is_draft">Draft</span>
+                        {% endif %}
+                        {% if post.is_scheduled %}
+                        <span class="dash_badge_note">{{ post.published_date|date:"M j, H:i" }}</span>
                         {% endif %}
                     </td>
                     <td>{{ post.counted_views|intcomma }}</td>

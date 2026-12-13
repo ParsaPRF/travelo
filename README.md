@@ -61,6 +61,20 @@ The cover photos are copied from `statics/img/blog/` into `media/blog/` by the
 command. Those files come from Wikimedia Commons, the source page and the licence
 of each one is listed in `statics/img/blog/CREDITS.json`.
 
+## Categories
+
+A story is sorted by what it is about first and by place second. The top level
+is the theme and the countries hang under "Destinations":
+
+    Destinations      Italy, Brazil, America, Iran, ...
+    Moving abroad     Visas & residency, Cost of living, First 90 days, ...
+    Study & work      Study abroad, Work abroad, Remote work
+    Travel styles     City breaks, Beach escapes, Mountain treks, ...
+
+A theme page (`/blog/category/Destinations/`) also lists the posts of the
+countries under it. The tree is edited in the admin, and the writer picks from
+it, grouped the same way, in the dashboard.
+
 ## The dashboard
 
 Every account has a `/dashboard/` area, linked from the user menu in the header:
@@ -76,8 +90,15 @@ Every account has a `/dashboard/` area, linked from the user menu in the header:
   with the account name and picture. A new or edited quote waits for an editor
   (Website > Testimonials in the admin) before it appears; the person can edit
   their own text at any time.
-- **My posts**: published posts and drafts in separate tabs, a search over title
-  and body, pagination, and create, edit, delete (with a confirmation page).
+- **My posts**: live, scheduled, private and draft posts in separate tabs, a
+  search over title and body, pagination, and create, edit, delete (with a
+  confirmation page).
+- **Writing a post**: a cover image by drag and drop (JPEG, PNG, WebP or GIF,
+  up to 5 MB - checked again on the server, a renamed PDF is refused), the
+  categories grouped by theme, and two switches on top of "Published":
+  **Private** keeps the post live but only for its author (everybody else gets a
+  404), and **Publish at** schedules it - a future date keeps it off the blog
+  until that minute, the dashboard shows it under Scheduled.
 - **A page per post**: visits, live and pending comments, approve/hide with one
   button and an answer box; the answer is signed with the author name and shows
   under the comment on the blog once that comment is approved.

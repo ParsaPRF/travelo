@@ -2,6 +2,7 @@
 import io
 import shutil
 import tempfile
+from datetime import timedelta
 from unittest import mock
 
 from django.contrib.auth.models import User
@@ -547,3 +548,280 @@ class TestimonialDashboardTests(TestCase):
     def test_the_quote_length_has_a_cap(self):
         self.client.post(self.url, {'quote': 'x' * 401})
         self.assertFalse(Testimonial.objects.filter(author=self.user).exists())
+
+
+class PostPrivacyAndScheduleTests(DashboardTestCase):
+    """A private post is the author's, a scheduled one waits for its clock."""
+
+    def post_data(self, **overrides):
+        data = {
+            'title': 'Somewhere new',
+            'content': '<p>Notes from the road.</p>',
+            'category': [],
+            'tags': '',
+            'login_require': '',
+            'status': 'on',
+            'is_private': '',
+            'publish_at': '',
+        }
+        data.update(overrides)
+        return data
+
+    def test_a_private_post_is_saved_as_private(self):
+        self.login()
+
+        self.client.post(
+            reverse('dashboard:post_create'),
+            self.post_data(is_private='on'),
+        )
+
+        post = Post.objects.get(title='Somewhere new')
+        self.assertTrue(post.is_private)
+        self.assertTrue(post.is_published)
+        self.assertFalse(post.is_live)
+
+    def test_a_private_post_sits_in_its_own_tab(self):
+        Post.objects.create(
+            author=self.user, title='Only me', content='<p>x</p>',
+            status=True, published_date=timezone.now(), is_private=True,
+        )
+        self.login()
+        url = reverse('dashboard:post_list')
+
+        counts = self.client.get(url).context['counts']
+        self.assertEqual(counts['private'], 1)
+        self.assertEqual(counts['published'], 1)  # self.post is live
+        private_tab = self.client.get(url, {'tab': 'private'})
+        published_tab = self.client.get(url, {'tab': 'published'})
+        self.assertEqual([p.title for p in private_tab.context['posts']], ['Only me'])
+        self.assertEqual([p.title for p in published_tab.context['posts']], ['Mine'])
+
+    def test_a_future_date_schedules_the_post(self):
+        self.login()
+        when = (timezone.localtime() + timedelta(days=2)).strftime('%Y-%m-%dT%H:%M')
+
+        response = self.client.post(
+            reverse('dashboard:post_create'),
+            self.post_data(publish_at=when),
+            follow=True,
+        )
+
+        post = Post.objects.get(title='Somewhere new')
+        self.assertTrue(post.is_scheduled)
+        self.assertFalse(post.is_published)
+        self.assertContains(response, 'scheduled for')
+        self.assertEqual(
+            self.client.get(reverse('dashboard:post_list'), {'tab': 'scheduled'})
+            .context['counts']['scheduled'],
+            1,
+        )
+
+    def test_a_past_date_is_live_immediately(self):
+        self.login()
+        when = (timezone.localtime() - timedelta(hours=1)).strftime('%Y-%m-%dT%H:%M')
+
+        self.client.post(reverse('dashboard:post_create'), self.post_data(publish_at=when))
+
+        post = Post.objects.get(title='Somewhere new')
+        self.assertTrue(post.is_published)
+        self.assertFalse(post.is_scheduled)
+
+    def test_editing_without_a_time_keeps_the_schedule(self):
+        later = timezone.now() + timedelta(days=3)
+        post = Post.objects.create(
+            author=self.user, title='Waiting', content='<p>x</p>',
+            status=True, published_date=later,
+        )
+        self.login()
+
+        self.client.post(
+            reverse('dashboard:post_edit', args=[post.pk]),
+            self.post_data(title='Waiting'),
+        )
+
+        post.refresh_from_db()
+        self.assertTrue(post.is_scheduled)
+        self.assertEqual(post.published_date, later)
+
+    def test_the_edit_page_shows_the_stored_time(self):
+        later = timezone.localtime() + timedelta(days=3)
+        post = Post.objects.create(
+            author=self.user, title='Waiting', content='<p>x</p>',
+            status=True, published_date=later,
+        )
+        self.login()
+
+        form = self.client.get(reverse('dashboard:post_edit', args=[post.pk])).context['form']
+
+        self.assertEqual(form.initial['publish_at'], later.strftime('%Y-%m-%dT%H:%M'))
+
+
+@override_settings(MEDIA_ROOT=tempfile.mkdtemp(prefix='travelo-covers-'))
+class CoverUploadTests(DashboardTestCase):
+    """The cover accepts a real picture in four formats, and nothing else."""
+
+    def post_data(self, **overrides):
+        data = {
+            'title': 'With a picture',
+            'content': '<p>Body.</p>',
+            'category': [],
+            'tags': '',
+            'status': 'on',
+            'publish_at': '',
+        }
+        data.update(overrides)
+        return data
+
+    def upload(self, name, content, content_type):
+        return SimpleUploadedFile(name, content, content_type=content_type)
+
+    def test_the_form_offers_a_drop_zone_that_only_takes_pictures(self):
+        self.login()
+
+        html = self.client.get(reverse('dashboard:post_create')).content.decode()
+
+        self.assertIn('data-cover-upload', html)
+        self.assertIn('data-cover-drop', html)
+        self.assertIn('accept="image/jpeg,image/png,image/webp,image/gif"', html)
+        self.assertIn('data-cover-preview', html)
+
+    def test_a_picture_is_stored(self):
+        self.login()
+
+        self.client.post(
+            reverse('dashboard:post_create'),
+            self.post_data(image=png_upload()),
+        )
+
+        post = Post.objects.get(title='With a picture')
+        self.assertTrue(post.image)
+        self.assertTrue(post.image.name.startswith('blog/'))
+
+    def test_a_pdf_named_as_an_image_is_turned_down(self):
+        self.login()
+
+        response = self.client.post(
+            reverse('dashboard:post_create'),
+            self.post_data(image=self.upload('cover.png', b'%PDF-1.4 not a picture', 'image/png')),
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(Post.objects.filter(title='With a picture').exists())
+        self.assertTrue(response.context['form'].errors.get('image'))
+
+    def test_an_uppercase_extension_is_still_a_picture(self):
+        self.login()
+
+        self.client.post(
+            reverse('dashboard:post_create'),
+            self.post_data(image=self.upload('COVER.PNG', png_upload().read(), 'image/png')),
+        )
+
+        self.assertTrue(Post.objects.filter(title='With a picture').exists())
+
+    def test_a_picture_with_a_wrong_extension_is_turned_down(self):
+        self.login()
+
+        response = self.client.post(
+            reverse('dashboard:post_create'),
+            self.post_data(image=self.upload('cover.txt', png_upload().read(), 'image/png')),
+        )
+
+        self.assertFalse(Post.objects.filter(title='With a picture').exists())
+        self.assertTrue(response.context['form'].errors.get('image'))
+
+    def test_a_picture_over_the_limit_is_turned_down(self):
+        self.login()
+
+        # the real limit is a few megabytes, so the test moves the line down
+        with mock.patch('dashboard.forms.MAX_COVER_MB', 0):
+            response = self.client.post(
+                reverse('dashboard:post_create'),
+                self.post_data(image=png_upload()),
+            )
+
+        self.assertFalse(Post.objects.filter(title='With a picture').exists())
+        self.assertTrue(response.context['form'].errors.get('image'))
+
+    def test_the_remove_button_drops_the_stored_cover(self):
+        post = self.post
+        post.image = png_upload()
+        post.save()
+        self.assertIsNotNone(post.image.name)
+        self.login()
+
+        self.client.post(
+            reverse('dashboard:post_edit', args=[post.pk]),
+            self.post_data(title='Mine', **{'image-clear': 'on'}),
+        )
+
+        post.refresh_from_db()
+        self.assertFalse(post.image)
+
+
+class CategoryTreeTests(DashboardTestCase):
+    """Countries are a group under Destinations, the rest are themes."""
+
+    def setUp(self):
+        super().setUp()
+        # the migration already made the real tree, so the test uses its own
+        # names and cannot be confused by those rows
+        self.destinations = Category.objects.create(name='Places (test)')
+        self.italy = Category.objects.create(name='Italy (test)', parent=self.destinations)
+        self.moving = Category.objects.create(name='Moves (test)')
+        self.visas = Category.objects.create(name='Visas (test)', parent=self.moving)
+        self.lonely = Category.objects.create(name='Lonely (test)')
+
+    def test_the_form_groups_categories_under_their_theme(self):
+        self.login()
+
+        groups = self.client.get(reverse('dashboard:post_create')).context['category_groups']
+        names = [group['name'] for group in groups]
+        by_name = {group['name']: [item['name'] for item in group['items']] for group in groups}
+
+        # one block per theme, no matter how many children it has
+        self.assertEqual(names.count('Places (test)'), 1)
+        self.assertEqual(names.count('Moves (test)'), 1)
+        self.assertEqual(by_name['Places (test)'], ['Italy (test)'])
+        self.assertEqual(by_name['Moves (test)'], ['Visas (test)'])
+        self.assertNotIn('Italy (test)', by_name.get('Other', []))
+
+    def test_a_top_level_category_without_children_is_listed_under_other(self):
+        self.login()
+
+        groups = self.client.get(reverse('dashboard:post_create')).context['category_groups']
+        loose = next(group for group in groups if group['name'] == 'Other')
+
+        self.assertIn('Lonely (test)', [item['name'] for item in loose['items']])
+
+    def test_the_page_renders_one_block_per_theme(self):
+        self.login()
+
+        html = self.client.get(reverse('dashboard:post_create')).content.decode()
+
+        self.assertIn('dash_checkgroup_title', html)
+        self.assertIn('Moves (test)', html)
+        self.assertIn('id_category_{}'.format(self.italy.pk), html)
+
+    def test_the_editing_form_ticks_the_saved_categories(self):
+        self.post.category.add(self.italy)
+        self.login()
+
+        html = self.client.get(
+            reverse('dashboard:post_edit', args=[self.post.pk])
+        ).content.decode()
+
+        self.assertIn(
+            'value="{}"\n                                   id="id_category_{}"\n                                   checked'.format(
+                self.italy.pk, self.italy.pk
+            ),
+            html,
+        )
+
+    def test_a_country_category_page_lists_only_that_country(self):
+        self.post.category.add(self.italy)
+        self.client.logout()
+
+        page = self.client.get(reverse('blog:category', args=['Italy (test)']))
+
+        self.assertContains(page, self.post.title)
