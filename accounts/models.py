@@ -102,6 +102,13 @@ class PendingSignup(models.Model):
         """Drop abandoned signups, their codes expired long ago."""
         cls.objects.filter(created_at__lt=timezone.now() - after).delete()
 
+def initials_for(user):
+    """The two letters that stand in when someone has no profile picture."""
+    first = (user.first_name or user.username or '?').strip()[:1]
+    last = (user.last_name or '').strip()[:1]
+    return (first + last).upper()
+
+
 class Profile(models.Model):
     """The optional half of an account: how the person presents themselves.
 
@@ -130,6 +137,11 @@ class Profile(models.Model):
     def display_name(self):
         """The name a post or a reply is signed with."""
         return self.user.get_full_name() or self.user.username
+
+    @property
+    def initials(self):
+        """Two letters for the round placeholder instead of a stock photo."""
+        return initials_for(self.user)
 
     @property
     def completion(self):

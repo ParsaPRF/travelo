@@ -225,3 +225,26 @@
     height: 42px;
   }
 }
+/* ---------- testimonial band: a travel photo under a light veil ---------- */
+.testimonial_area {
+  background-image: url(../img/blog/maldives.jpg);
+  background-size: cover;
+  background-position: center 45%;
+  background-repeat: no-repeat; }
+
+.testimonial_area::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(120% 130% at 50% 0%,
+    rgba(255, 255, 255, 0.94) 0%,
+    rgba(246, 250, 252, 0.87) 45%,
+    rgba(233, 244, 247, 0.80) 100%); }
+
+.testimonial_area > .container {
+  position: relative;
+  z-index: 1; }
+
+/* the little quote bubble sits on a photo now, so it needs its own shadow */
+.testimonial_area .single_testmonial .author_thumb::before {
+  box-shadow: 0 6px 18px rgba(4, 14, 39, 0.18); }

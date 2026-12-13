@@ -46,7 +46,7 @@
                         {% if author.profile.avatar %}
                         <img src="{{ author.profile.avatar.url }}" alt="">
                         {% else %}
-                        <span aria-hidden="true">{{ author.username|first|upper }}</span>
+                        <span aria-hidden="true">{{ author.profile.initials }}</span>
                         {% endif %}
                     </div>
                     <div class="author_box_text">

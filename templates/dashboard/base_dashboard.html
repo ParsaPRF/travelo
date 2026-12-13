@@ -33,7 +33,7 @@
                             {% if user.profile.avatar %}
                             <img src="{{ user.profile.avatar.url }}" alt="Your avatar">
                             {% else %}
-                            <span aria-hidden="true">{{ user.username|first|upper }}</span>
+                            <span aria-hidden="true">{{ user.profile.initials }}</span>
                             {% endif %}
                         </div>
                         <h2 class="dash_me_name">{{ user.profile.display_name }}</h2>

@@ -19,7 +19,7 @@
                 {% if profile.avatar %}
                 <img src="{{ profile.avatar.url }}" alt="Your avatar">
                 {% else %}
-                <span aria-hidden="true">{{ user.username|first|upper }}</span>
+                <span aria-hidden="true">{{ user.profile.initials }}</span>
                 {% endif %}
             </div>
             <div class="dash_avatar_row_text">

@@ -1,5 +1,6 @@
 import io
 import tempfile
+from datetime import timedelta
 from unittest import mock
 
 from django.contrib.auth.models import User
@@ -9,7 +10,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from blog.models import Category, Post
+from blog.models import Category, Comment, Post
 from website.management.commands.seed_demo import POSTS
 from website.models import Contact, Newsletter, Testimonial
 from website.social import SOCIAL_LINKS
@@ -203,24 +204,31 @@ class TestimonialTests(TestCase):
         self.user.first_name = 'Elif'
         self.user.last_name = 'Kaya'
         self.user.save()
+        # a story that is new, so the carousel has something to react to
+        self.post = Post.objects.create(
+            author=self.user,
+            title='A week in Lisbon',
+            content='<p>trams and tiles</p>',
+            status=True,
+            published_date=timezone.now() - timedelta(days=1),
+        )
 
     def home(self):
         return self.client.get(reverse('website:index')).content.decode()
 
-    def test_a_published_quote_is_signed_with_the_account_name(self):
-        Testimonial.objects.create(
-            author=self.user,
-            quote='The Brazil write up got the rainy season right.',
-            is_published=True,
+    def quote(self, user, text, published=True):
+        return Testimonial.objects.create(
+            author=user, quote=text, is_published=published
         )
+
+    def test_a_published_quote_is_signed_with_the_account_name(self):
+        self.quote(self.user, 'The Brazil write up got the rainy season right.')
         html = self.home()
         self.assertIn('The Brazil write up got the rainy season right.', html)
         self.assertIn('- Elif Kaya', html)
 
     def test_a_quote_that_waits_for_an_editor_is_hidden(self):
-        Testimonial.objects.create(
-            author=self.user, quote='Not approved yet.', is_published=False
-        )
+        self.quote(self.user, 'Not approved yet.', published=False)
         html = self.home()
         self.assertNotIn('Not approved yet.', html)
         self.assertNotIn('testmonial_active', html)
@@ -228,10 +236,14 @@ class TestimonialTests(TestCase):
     def test_the_section_is_gone_without_published_quotes(self):
         self.assertNotIn('testmonial_active', self.home())
 
-    def test_the_picture_comes_from_the_profile(self):
-        Testimonial.objects.create(
-            author=self.user, quote='A quote.', is_published=True
-        )
+    def test_a_person_without_a_picture_gets_the_template_portrait(self):
+        self.quote(self.user, 'A quote.')
+        html = self.home()
+        self.assertIn('img/testmonial/author', html)
+        self.assertIn('alt="Elif Kaya"', html)
+
+    def test_the_profile_picture_replaces_the_template_portrait(self):
+        self.quote(self.user, 'A quote.')
         with tempfile.TemporaryDirectory() as media_root:
             with override_settings(MEDIA_ROOT=media_root):
                 self.user.profile.avatar = SimpleUploadedFile(
@@ -240,7 +252,38 @@ class TestimonialTests(TestCase):
                     content_type='image/png',
                 )
                 self.user.profile.save()
-                self.assertEqual(
-                    Testimonial.objects.get(author=self.user).avatar_url,
-                    self.user.profile.avatar.url,
-                )
+                avatar_url = self.user.profile.avatar.url
+                html = self.home()
+        self.assertIn(avatar_url, html)
+        self.assertNotIn('img/testmonial/author', html)
+
+    def test_the_carousel_stops_at_the_number_of_live_stories(self):
+        for name in ('sara', 'mamad'):
+            other = User.objects.create_user(name, f'{name}@example.com', 'x!Pass123')
+            self.quote(other, f'Quote by {name}.')
+        html = self.home()
+        # one live story, so at most one quote is rendered even though three exist
+        self.assertEqual(html.count('single_carousel'), 1)
+
+    def test_no_live_story_means_no_carousel(self):
+        self.post.delete()
+        self.quote(self.user, 'Still a nice quote.')
+        html = self.home()
+        self.assertNotIn('Still a nice quote.', html)
+        self.assertNotIn('testmonial_active', html)
+
+    def test_an_old_post_without_feedback_is_not_a_story(self):
+        self.post.published_date = timezone.now() - timedelta(days=90)
+        self.post.save()
+        self.quote(self.user, 'Still a nice quote.')
+        self.assertNotIn('testmonial_active', self.home())
+
+    def test_an_old_post_with_one_approved_comment_still_counts(self):
+        self.post.published_date = timezone.now() - timedelta(days=90)
+        self.post.save()
+        Comment.objects.create(
+            post=self.post, name='Dana', email='dana@example.com',
+            message='Is the food good?', approved=True,
+        )
+        self.quote(self.user, 'Still a nice quote.')
+        self.assertIn('testmonial_active', self.home())

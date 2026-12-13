@@ -1,3 +1,4 @@
+from datetime import timedelta
 from urllib.parse import parse_qs, urlparse
 
 from django.contrib import messages
@@ -13,6 +14,10 @@ from website.models import Testimonial
 
 # the clip behind the "Enjoy Video" block
 VIDEO_URL = 'https://www.youtube.com/watch?v=f59dDEk57i0'
+
+# the quote carousel: how many slides at most, and what counts as a fresh story
+MAX_TESTIMONIALS = 6
+NEW_POST_DAYS = 30
 
 
 def published_posts():
@@ -57,6 +62,30 @@ def destination_cards(limit=6):
     return cards
 
 
+def active_posts():
+    """Posts that are new or that got feedback, which is how big the carousel is.
+
+    A testimonial is a reaction to the blog, so the home page never shows more
+    quotes than there are stories to react to right now.
+    """
+    now = timezone.now()
+    fresh = published_posts().filter(
+        published_date__gte=now - timedelta(days=NEW_POST_DAYS)
+    )
+    discussed = published_posts().filter(comment__approved=True)
+    return published_posts().filter(Q(pk__in=fresh) | Q(pk__in=discussed)).distinct()
+
+
+def home_testimonials():
+    """At most one quote per story that is new or has feedback."""
+    limit = min(MAX_TESTIMONIALS, active_posts().count())
+    if not limit:
+        return Testimonial.objects.none()
+    return Testimonial.objects.filter(
+        is_published=True, author__is_active=True,
+    ).select_related('author', 'author__profile')[:limit]
+
+
 def index_view(request):
     popular_places = list(published_posts().order_by('-counted_views', '-published_date')[:6])
     for post in popular_places:
@@ -66,9 +95,7 @@ def index_view(request):
         'destinations': destination_cards(),
         'popular_places': popular_places,
         'recent_trips': published_posts().order_by('-published_date')[:3],
-        'testimonials': Testimonial.objects.filter(
-            is_published=True, author__is_active=True,
-        ).select_related('author', 'author__profile')[:6],
+        'testimonials': home_testimonials(),
         'video_url': VIDEO_URL,
         'video_id': youtube_id(VIDEO_URL),
         'posts_count': published_posts().count(),
