@@ -367,6 +367,12 @@ sudo nginx -t && sudo systemctl reload nginx
 nginx serves `/static/` and `/media/` straight from disk, which is why whitenoise
 is not doing anything in this setup; it stays for the cPanel deployment.
 
+`nginx.conf` keeps `/static/` for 30 days, so `collectstatic` finger-prints every
+file name (`css/blog.css` becomes `css/blog.<hash>.css`); a changed stylesheet is
+therefore a new URL and reaches visitors who cached the old one. The collected
+`static/` directory is a build product and is not in git - `collectstatic` has to
+run on every deploy (`deploy/deploy.sh` does it).
+
 **7. https:**
 
 ```bash

@@ -13,6 +13,10 @@ build/
 # Django
 *.log
 
+# collected static files are a build product: `collectstatic` makes them, and
+# every deploy rewrites the fingerprinted copies (see travelo/storage.py)
+static/
+
 # the dev database is committed on purpose: a fresh clone starts with the demo
 # posts and the accounts the README lists, and `migrate` has nothing to do
 # (db.sqlite3)

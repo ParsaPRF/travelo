@@ -152,6 +152,14 @@ STATIC_ROOT = BASE_DIR / 'static'
 MEDIA_ROOT = BASE_DIR / 'media'
 STATICFILES_DIRS = [BASE_DIR / 'statics']
 
+# nginx keeps /static/ for 30 days, so the URL of a file has to change when the
+# file does.  The storage below puts a content hash in every collected name
+# (css/blog.css -> css/blog.<hash>.css); see travelo/storage.py.
+STORAGES = {
+    'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+    'staticfiles': {'BACKEND': 'travelo.storage.HashedStaticFilesStorage'},
+}
+
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 # admin pages put summernote inside an iframe, so frames stay allowed on same host
