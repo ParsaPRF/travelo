@@ -1,4 +1,5 @@
 from django import template
+from django.db.models import Q
 from django.utils import timezone
 
 from blog.models import Category, Comment, Post
@@ -39,12 +40,31 @@ def latestposts(arg=3):
 
 @register.inclusion_tag('blog/blog-post-categories.html')
 def postcategories():
+    """The themes, with the posts of the countries under them counted in.
+
+    A theme without a story of its own still counts the stories of its
+    countries, which is what a reader means by "Moving abroad" anyway.
+    """
     posts = public_posts()
-    cat_dict = {}
-    for category in Category.objects.all():
-        count = posts.filter(category=category).count()
-        # skip categories with no posts
+    groups = []
+    parents = (
+        Category.objects.filter(parent__isnull=True, children__isnull=False)
+        .distinct()
+        .prefetch_related('children')
+        .order_by('name')
+    )
+    for parent in parents:
+        children = list(parent.children.all())
+        count = posts.filter(
+            Q(category=parent) | Q(category__in=children)
+        ).distinct().count()
         if count:
-            cat_dict[category] = count
-    ordered = dict(sorted(cat_dict.items(), key=lambda item: (-item[1], item[0].name)))
-    return {'categories': ordered}
+            groups.append({'category': parent, 'count': count, 'is_theme': True})
+    for category in Category.objects.filter(
+        parent__isnull=True, children__isnull=True
+    ).order_by('name'):
+        count = posts.filter(category=category).count()
+        if count:
+            groups.append({'category': category, 'count': count, 'is_theme': False})
+    groups.sort(key=lambda group: (-group['count'], group['category'].name))
+    return {'categories': groups}

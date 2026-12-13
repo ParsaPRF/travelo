@@ -980,3 +980,8 @@
 .comment_reply .comment_message {
   margin: 0;
 }
+
+/* ---------- sidebar categories: the themes came first -------------------- */
+.blog_sidebar .blog_cat_list .list-group-item.is_theme a {
+  font-weight: 600;
+  color: var(--blog-dark); }

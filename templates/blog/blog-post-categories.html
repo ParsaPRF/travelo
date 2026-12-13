@@ -1,8 +1,8 @@
 <ul class="list-group list-group-flush blog_cat_list">
-    {% for cat, count in categories.items %}
-    <li class="list-group-item">
-        <a href="{% url 'blog:category' cat_name=cat.name %}">{{ cat.name }}</a>
-        <span class="badge blog_cat_count">{{ count }}</span>
+    {% for group in categories %}
+    <li class="list-group-item{% if group.is_theme %} is_theme{% endif %}">
+        <a href="{% url 'blog:category' cat_name=group.category.name %}">{{ group.category.name }}</a>
+        <span class="badge blog_cat_count">{{ group.count }}</span>
     </li>
     {% empty %}
     <li class="list-group-item">No categories yet.</li>

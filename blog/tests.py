@@ -366,3 +366,37 @@ class CategoryTreePageTests(PostFactoryMixin, TestCase):
         # the sidebar may show other recent posts, the list under the heading
         # is what this page filters
         self.assertEqual([post.title for post in response.context['posts']], ['Rome notes'])
+
+
+class SidebarThemeTests(PostFactoryMixin, TestCase):
+    """The category widget counts a theme's countries, and skips private posts."""
+
+    def setUp(self):
+        self.destinations = Category.objects.create(name='Places (aside)')
+        self.italy = Category.objects.create(
+            name='Italy (aside)', parent=self.destinations
+        )
+
+    def test_the_widget_rolls_the_countries_into_the_theme(self):
+        first = self.make_post(title='One')
+        first.category.add(self.italy)
+        second = self.make_post(title='Two')
+        second.category.add(self.italy)
+
+        from blog.templatetags.blog_tags import postcategories
+        groups = postcategories()['categories']
+
+        theme = next(g for g in groups if g['category'] == self.destinations)
+        self.assertEqual(theme['count'], 2)
+        self.assertTrue(theme['is_theme'])
+        # the country is folded into its theme, not listed beside it
+        self.assertNotIn(self.italy, [g['category'] for g in groups])
+
+    def test_a_private_post_is_not_counted(self):
+        post = self.make_post(title='Secret', is_private=True)
+        post.category.add(self.italy)
+
+        from blog.templatetags.blog_tags import postcategories
+        groups = postcategories()['categories']
+
+        self.assertEqual(groups, [])
