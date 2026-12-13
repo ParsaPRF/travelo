@@ -93,6 +93,16 @@
   color: var(--home-teal);
 }
 
+/* a face when the author uploaded one, the little person when they did not */
+.popular_places_area .single_place .place_info .place_author .place_author_avatar {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  object-fit: cover;
+  margin-right: 6px;
+  vertical-align: -4px;
+}
+
 .popular_places_area .single_place .place_info .place_excerpt {
   margin-top: 10px;
   margin-bottom: 0;

@@ -101,6 +101,25 @@ class HomePageTests(TestCase):
         self.assertIn('Cinque Terre', titles)
         self.assertIn('Cinque Terre', response.content.decode())
 
+    def test_the_card_shows_the_little_person_without_a_picture(self):
+        html = self.client.get(reverse('website:index')).content.decode()
+        self.assertIn('<p class="place_author">', html)
+        self.assertIn('<i class="fa-regular fa-user"></i>', html)
+        self.assertNotIn('place_author_avatar', html)
+
+    def test_the_card_shows_the_author_picture_when_there_is_one(self):
+        with tempfile.TemporaryDirectory() as media_root:
+            with override_settings(MEDIA_ROOT=media_root):
+                self.author.profile.avatar = SimpleUploadedFile(
+                    'face.png',
+                    b'\x89PNG\r\n\x1a\n' + b'0' * 64,
+                    content_type='image/png',
+                )
+                self.author.profile.save()
+                html = self.client.get(reverse('website:index')).content.decode()
+                self.assertIn('place_author_avatar', html)
+                self.assertIn(self.author.profile.avatar.url, html)
+
     def test_posts_are_ordered_by_views(self):
         less_read = self.make_post('Less read', views=5)
         response = self.client.get(reverse('website:index'))

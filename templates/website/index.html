@@ -144,7 +144,14 @@
                     </div>
                     <div class="place_info d-flex flex-column flex-grow-1">
                         <h3><a href="{{ post.get_absolute_url }}">{{ post.title }}</a></h3>
-                        <p class="place_author"><i class="fa-regular fa-user"></i>{% if post.author %}{{ post.author.get_full_name|default:post.author.username }}{% else %}Travelo team{% endif %}</p>
+                        <p class="place_author">
+                            {% if post.author.profile.avatar %}
+                            <img class="place_author_avatar" src="{{ post.author.profile.avatar.url }}" alt="" loading="lazy">
+                            {% else %}
+                            <i class="fa-regular fa-user"></i>
+                            {% endif %}
+                            {% if post.author %}{{ post.author.profile.display_name }}{% else %}Travelo team{% endif %}
+                        </p>
                         {% if post.excerpt_text %}
                         <p class="place_excerpt">{{ post.excerpt_text }}</p>
                         {% endif %}
