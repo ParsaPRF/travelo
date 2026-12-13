@@ -72,6 +72,10 @@ Every account has a `/dashboard/` area, linked from the user menu in the header:
   readers see on `/blog/author/<username>/` and next to a post byline.
 - **Password**: the Django change form; the session stays logged in after the
   change.
+- **Testimonial**: the one quote that shows in the home page carousel, signed
+  with the account name and picture. A new or edited quote waits for an editor
+  (Website > Testimonials in the admin) before it appears; the person can edit
+  their own text at any time.
 - **My posts**: published posts and drafts in separate tabs, a search over title
   and body, pagination, and create, edit, delete (with a confirmation page).
 - **A page per post**: visits, live and pending comments, approve/hide with one

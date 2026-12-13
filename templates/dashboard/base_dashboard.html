@@ -62,6 +62,10 @@
                            href="{% url 'dashboard:profile' %}">
                             <i class="fa-regular fa-user" aria-hidden="true"></i> Profile
                         </a>
+                        <a class="dash_nav_link {% if active == 'testimonial' %}is_active{% endif %}"
+                           href="{% url 'dashboard:testimonial' %}">
+                            <i class="fa-solid fa-quote-left" aria-hidden="true"></i> Testimonial
+                        </a>
                         <a class="dash_nav_link {% if active == 'password' %}is_active{% endif %}"
                            href="{% url 'dashboard:password' %}">
                             <i class="fa-solid fa-key" aria-hidden="true"></i> Password

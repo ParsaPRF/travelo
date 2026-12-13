@@ -9,6 +9,7 @@ from django.utils import timezone
 from blog.models import Category, Post
 from blog.views import excerpt
 from website.forms import ContactForm, NewsletterForm
+from website.models import Testimonial
 
 # the clip behind the "Enjoy Video" block
 VIDEO_URL = 'https://www.youtube.com/watch?v=f59dDEk57i0'
@@ -65,6 +66,9 @@ def index_view(request):
         'destinations': destination_cards(),
         'popular_places': popular_places,
         'recent_trips': published_posts().order_by('-published_date')[:3],
+        'testimonials': Testimonial.objects.filter(
+            is_published=True, author__is_active=True,
+        ).select_related('author', 'author__profile')[:6],
         'video_url': VIDEO_URL,
         'video_id': youtube_id(VIDEO_URL),
         'posts_count': published_posts().count(),

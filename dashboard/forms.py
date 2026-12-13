@@ -7,6 +7,7 @@ from django_summernote.widgets import SummernoteWidget
 
 from accounts.models import Profile
 from blog.models import Category, CommentReply, Post
+from website.models import Testimonial
 
 # a face, not a photo dump: the dashboard says no politely instead of
 # filling the disk with 40MB uploads
@@ -150,3 +151,23 @@ class ReplyForm(forms.ModelForm):
         if not message:
             raise ValidationError('Write something first.')
         return message
+
+
+class TestimonialForm(forms.ModelForm):
+    """The quote that appears in the home page carousel, written by its author."""
+
+    class Meta:
+        model = Testimonial
+        fields = ('quote',)
+        labels = {'quote': 'Your testimonial'}
+        widgets = {
+            'quote': forms.Textarea(attrs={
+                'rows': 4,
+                'maxlength': 400,
+                'placeholder': 'What did the guide get right on your trip?',
+            }),
+        }
+        help_texts = {
+            'quote': 'A sentence or two. An editor reads it before it shows up '
+                     'on the home page.',
+        }

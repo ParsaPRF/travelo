@@ -4,13 +4,14 @@ from unittest import mock
 
 from django.contrib.auth.models import User
 from django.core.management import call_command
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
 from blog.models import Category, Post
 from website.management.commands.seed_demo import POSTS
-from website.models import Contact, Newsletter
+from website.models import Contact, Newsletter, Testimonial
 from website.social import SOCIAL_LINKS
 
 
@@ -191,3 +192,55 @@ class SeedDemoCommandTests(TestCase):
             with self.subTest(post=post.title):
                 self.assertTrue(post.image)
                 self.assertTrue(post.image.storage.exists(post.image.name))
+
+class TestimonialTests(TestCase):
+    """The home page carousel shows quotes written by real accounts."""
+
+    def setUp(self):
+        self.user = User.objects.create_user(
+            'elif', 'elif@example.com', 'p4ss!word'
+        )
+        self.user.first_name = 'Elif'
+        self.user.last_name = 'Kaya'
+        self.user.save()
+
+    def home(self):
+        return self.client.get(reverse('website:index')).content.decode()
+
+    def test_a_published_quote_is_signed_with_the_account_name(self):
+        Testimonial.objects.create(
+            author=self.user,
+            quote='The Brazil write up got the rainy season right.',
+            is_published=True,
+        )
+        html = self.home()
+        self.assertIn('The Brazil write up got the rainy season right.', html)
+        self.assertIn('- Elif Kaya', html)
+
+    def test_a_quote_that_waits_for_an_editor_is_hidden(self):
+        Testimonial.objects.create(
+            author=self.user, quote='Not approved yet.', is_published=False
+        )
+        html = self.home()
+        self.assertNotIn('Not approved yet.', html)
+        self.assertNotIn('testmonial_active', html)
+
+    def test_the_section_is_gone_without_published_quotes(self):
+        self.assertNotIn('testmonial_active', self.home())
+
+    def test_the_picture_comes_from_the_profile(self):
+        Testimonial.objects.create(
+            author=self.user, quote='A quote.', is_published=True
+        )
+        with tempfile.TemporaryDirectory() as media_root:
+            with override_settings(MEDIA_ROOT=media_root):
+                self.user.profile.avatar = SimpleUploadedFile(
+                    'face.png',
+                    b'\x89PNG\r\n\x1a\n' + b'0' * 64,
+                    content_type='image/png',
+                )
+                self.user.profile.save()
+                self.assertEqual(
+                    Testimonial.objects.get(author=self.user).avatar_url,
+                    self.user.profile.avatar.url,
+                )

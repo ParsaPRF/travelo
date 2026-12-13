@@ -1,0 +1,45 @@
+{% extends 'dashboard/base_dashboard.html' %}
+
+{% block dash_title %}Testimonial{% endblock %}
+{% block dash_heading %}Your testimonial{% endblock %}
+
+{% block dash_content %}
+<div class="dash_card">
+    <div class="dash_card_head">
+        <h2 class="dash_card_title">What did your trip feel like?</h2>
+    </div>
+
+    {% if testimonial %}
+        <p class="dash_help">
+            {% if testimonial.is_published %}
+                Your quote is live in the carousel on the <a href="{% url 'website:index' %}">home page</a>.
+            {% else %}
+                Your quote is saved and waits for an editor before it appears.
+            {% endif %}
+        </p>
+    {% else %}
+        <p class="dash_help">
+            Travel writing works better with the people who went. One or two
+            sentences are enough; the name and the picture come from your profile.
+        </p>
+    {% endif %}
+
+    <form method="post" class="dash_form" novalidate>
+        {% csrf_token %}
+        {% include 'dashboard/_form_errors.html' %}
+
+        <div class="dash_field">
+            <label class="dash_label" for="{{ form.quote.id_for_label }}">Your testimonial</label>
+            {{ form.quote }}
+            <p class="dash_help">{{ form.quote.help_text }}</p>
+        </div>
+
+        <div class="dash_form_actions">
+            <button type="submit" class="dash_btn">
+                {% if testimonial %}Save changes{% else %}Send my testimonial{% endif %}
+            </button>
+            <a class="dash_btn dash_btn_ghost" href="{% url 'dashboard:overview' %}">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

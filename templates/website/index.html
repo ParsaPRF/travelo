@@ -229,63 +229,41 @@
     </div>
 </div>
 
-<!-- testimonial_area -->
+<!-- traveller quotes: written from the dashboard, see website.Testimonial -->
+{% if testimonials %}
 <div class="testimonial_area">
     <div class="container">
         <div class="row">
             <div class="col-xl-12">
                 <div class="testmonial_active owl-carousel">
+                    {% for testimonial in testimonials %}
                     <div class="single_carousel">
                         <div class="row justify-content-center">
                             <div class="col-lg-8">
                                 <div class="single_testmonial text-center">
                                     <div class="author_thumb">
-                                        <img src="{% static 'img/testmonial/author.png' %}" alt="Sara Whitfield" loading="lazy">
+                                        {% if testimonial.avatar_url %}
+                                        <img src="{{ testimonial.avatar_url }}" alt="{{ testimonial.author_name }}" loading="lazy">
+                                        {% else %}
+                                        <img src="{% static 'img/testmonial/author.png' %}" alt="{{ testimonial.author_name }}" loading="lazy">
+                                        {% endif %}
                                     </div>
-                                    <p>"Three days in Rome and I still think about the tiny pasta place near Campo de' Fiori. The itinerary here matched what we found on the ground."</p>
+                                    <p>"{{ testimonial.quote }}"</p>
                                     <div class="testmonial_author">
-                                        <h3>- Sara Whitfield</h3>
+                                        <h3>- {{ testimonial.author_name }}</h3>
                                     </div>
                                 </div>
                             </div>
                         </div>
                     </div>
-                    <div class="single_carousel">
-                        <div class="row justify-content-center">
-                            <div class="col-lg-8">
-                                <div class="single_testmonial text-center">
-                                    <div class="author_thumb">
-                                        <img src="{% static 'img/testmonial/author.png' %}" alt="Daniel Okafor" loading="lazy">
-                                    </div>
-                                    <p>"I used the Bali guide for a solo trip and it saved me a lot of guessing. The beach notes were honest about the crowds, which I appreciated."</p>
-                                    <div class="testmonial_author">
-                                        <h3>- Daniel Okafor</h3>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="single_carousel">
-                        <div class="row justify-content-center">
-                            <div class="col-lg-8">
-                                <div class="single_testmonial text-center">
-                                    <div class="author_thumb">
-                                        <img src="{% static 'img/testmonial/author.png' %}" alt="Elif Kaya" loading="lazy">
-                                    </div>
-                                    <p>"The Brazil write up got the rainy season right, so we moved our trip by a month. Small detail but it made the whole week better."</p>
-                                    <div class="testmonial_author">
-                                        <h3>- Elif Kaya</h3>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+                    {% endfor %}
                 </div>
             </div>
         </div>
     </div>
 </div>
-<!-- /testimonial_area -->
+{% endif %}
+<!-- /traveller quotes -->
 
 <div class="recent_trip_area">
     <div class="container">

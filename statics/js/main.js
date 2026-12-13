@@ -194,13 +194,18 @@ function initCarousels() {
     pagination.className = 'swiper-pagination';
     testimonialSlider.appendChild(pagination);
 
+    var testimonialSlides = testimonialSlider.querySelectorAll('.swiper-slide').length;
+
     new Swiper('.testmonial_active', {
       slidesPerView: 1,
-      loop: true,
-      autoplay: {
+      // Swiper cannot loop fewer than three slides; one quote just sits there
+      loop: testimonialSlides > 2,
+      // with only two quotes autoplay has to wrap back to the first one
+      rewind: testimonialSlides <= 2,
+      autoplay: testimonialSlides > 1 ? {
         delay: 5000,
         disableOnInteraction: false
-      },
+      } : false,
       speed: 800,
       pagination: {
         el: '.testmonial_active .swiper-pagination',

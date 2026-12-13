@@ -7,7 +7,7 @@ from django.core.management.base import BaseCommand
 from django.utils import timezone
 
 from blog.models import Category, Comment, Post
-from website.models import Newsletter
+from website.models import Newsletter, Testimonial
 
 # cover pictures, copied from static into media when the posts are created
 PHOTO_DIR = Path(settings.STATICFILES_DIRS[0]) / 'img' / 'blog'
@@ -248,6 +248,7 @@ class Command(BaseCommand):
         self.make_posts(categories)
         self.make_comments()
         self.make_newsletter()
+        self.make_testimonials()
 
         self.stdout.write(self.style.SUCCESS(
             'seed done: {} posts, {} categories'.format(
@@ -335,6 +336,30 @@ class Command(BaseCommand):
                     'message': message,
                     'approved': True,
                 },
+            )
+
+    def make_testimonials(self):
+        """The quotes the home page carousel used to hardcode, for real demo accounts."""
+        quotes = {
+            'sara': (
+                "Three days in Rome and I still think about the tiny pasta place "
+                "near Campo de' Fiori. The itinerary here matched what we found "
+                "on the ground."
+            ),
+            'mamad': (
+                'I used the Bali guide for a solo trip and it saved me a lot of '
+                'guessing. The beach notes were honest about the crowds, which I '
+                'appreciated.'
+            ),
+        }
+        for username, quote in quotes.items():
+            user = User.objects.filter(username=username).first()
+            if user is None:
+                continue
+            # get_or_create, so a quote an editor changed is not overwritten
+            Testimonial.objects.get_or_create(
+                author=user,
+                defaults={'quote': quote, 'is_published': True},
             )
 
     def make_newsletter(self):

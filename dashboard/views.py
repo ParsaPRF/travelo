@@ -14,8 +14,9 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from blog.models import Comment, Post
+from website.models import Testimonial
 
-from .forms import MAX_AVATAR_MB, PostForm, ProfileForm, ReplyForm
+from .forms import MAX_AVATAR_MB, PostForm, ProfileForm, ReplyForm, TestimonialForm
 
 
 def _own_post(request, pk):
@@ -100,6 +101,34 @@ def password_change(request):
         return redirect('dashboard:profile')
 
     return render(request, 'dashboard/password.html', {'form': form, 'active': 'password'})
+
+
+@login_required
+def testimonial_edit(request):
+    """Write (or rewrite) the one quote this account has on the home page."""
+    testimonial = Testimonial.objects.filter(author=request.user).first()
+    form = TestimonialForm(request.POST or None, instance=testimonial)
+    if request.method == 'POST' and form.is_valid():
+        entry = form.save(commit=False)
+        entry.author = request.user
+        if entry.pk is None:
+            # a new quote waits for an editor, exactly like a blog comment
+            entry.is_published = False
+        entry.save()
+        if entry.is_published:
+            messages.success(request, 'Your testimonial is saved.')
+        else:
+            messages.success(
+                request,
+                'Your testimonial is saved. It shows up once an editor reads it.',
+            )
+        return redirect('dashboard:testimonial')
+
+    return render(request, 'dashboard/testimonial.html', {
+        'form': form,
+        'testimonial': testimonial,
+        'active': 'testimonial',
+    })
 
 
 @login_required

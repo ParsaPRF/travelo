@@ -12,6 +12,7 @@ from django.utils import timezone
 from PIL import Image
 
 from blog.models import Category, Comment, CommentReply, Post
+from website.models import Testimonial
 
 
 def png_upload(name='face.png', size=(80, 80), color=(30, 200, 180)):
@@ -495,3 +496,54 @@ class CommentModerationTests(DashboardTestCase):
         self.assertContains(response, 'a lovely read')
         self.assertEqual(response.context['approved_comments'], 0)
         self.assertEqual(response.context['pending_comments'], 1)
+
+
+class TestimonialDashboardTests(TestCase):
+    """A logged in traveller writes the quote shown in the home page carousel."""
+
+    password = 'Wr1ter!secret'
+    url = None
+
+    def setUp(self):
+        self.url = reverse('dashboard:testimonial')
+        self.user = User.objects.create_user(
+            'elif', 'elif@example.com', self.password
+        )
+        self.client.login(username='elif', password=self.password)
+
+    def test_the_page_needs_a_login(self):
+        self.client.logout()
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, 302)
+        self.assertIn(reverse('accounts:login'), response['Location'])
+
+    def test_a_new_quote_is_saved_but_waits_for_an_editor(self):
+        response = self.client.post(self.url, {'quote': 'The rainy season note was right.'})
+        self.assertRedirects(response, self.url)
+        entry = Testimonial.objects.get(author=self.user)
+        self.assertFalse(entry.is_published)
+        self.assertEqual(entry.quote, 'The rainy season note was right.')
+
+    def test_saving_twice_updates_the_same_quote(self):
+        self.client.post(self.url, {'quote': 'First thought.'})
+        self.client.post(self.url, {'quote': 'Second thought.'})
+        entries = Testimonial.objects.filter(author=self.user)
+        self.assertEqual(entries.count(), 1)
+        self.assertEqual(entries.first().quote, 'Second thought.')
+
+    def test_an_edited_published_quote_stays_published(self):
+        entry = Testimonial.objects.create(
+            author=self.user, quote='Old text.', is_published=True
+        )
+        self.client.post(self.url, {'quote': 'New text.'})
+        entry.refresh_from_db()
+        self.assertTrue(entry.is_published)
+        self.assertEqual(entry.quote, 'New text.')
+
+    def test_an_empty_quote_is_turned_down(self):
+        self.client.post(self.url, {'quote': ''})
+        self.assertFalse(Testimonial.objects.filter(author=self.user).exists())
+
+    def test_the_quote_length_has_a_cap(self):
+        self.client.post(self.url, {'quote': 'x' * 401})
+        self.assertFalse(Testimonial.objects.filter(author=self.user).exists())
