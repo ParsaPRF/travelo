@@ -56,16 +56,10 @@ if (os.environ.get('EMAIL_HOST') and os.environ.get('EMAIL_HOST_USER')
         and not os.environ.get('GOOGLE_REFRESH_TOKEN')):
     EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
 
-# static files get collected into STATIC_ROOT and served by whitenoise
-# (collectstatic is still needed: python manage.py collectstatic)
+# static files get collected into STATIC_ROOT and served by nginx from disk (or
+# by whitenoise where there is no nginx, like cPanel).  collectstatic is still
+# needed: it writes the fingerprinted names and staticfiles.json, and the
+# storage that does that is set in travelo/settings.py for every deployment.
 # after SecurityMiddleware, static files need the https redirect too
 MIDDLEWARE = list(MIDDLEWARE)
 MIDDLEWARE.insert(1, 'whitenoise.middleware.WhiteNoiseMiddleware')
-STORAGES = {
-    'default': {
-        'BACKEND': 'django.core.files.storage.FileSystemStorage',
-    },
-    'staticfiles': {
-        'BACKEND': 'whitenoise.storage.CompressedStaticFilesStorage',
-    },
-}

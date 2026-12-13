@@ -8,12 +8,16 @@ deploy.
 
 ``collectstatic`` writes ``staticfiles.json`` next to the files; the template
 tag ``{% static %}`` then resolves ``css/blog.css`` to ``css/blog.<hash>.css``.
+
+WhiteNoise's compressed manifest storage does the same plus precompressed
+``.gz``/``.br`` copies, which is what still serves the cPanel deployment where
+nginx is not in front of the app.
 """
 
-from django.contrib.staticfiles.storage import ManifestStaticFilesStorage
+from whitenoise.storage import CompressedManifestStaticFilesStorage
 
 
-class HashedStaticFilesStorage(ManifestStaticFilesStorage):
+class HashedStaticFilesStorage(CompressedManifestStaticFilesStorage):
     """Content-hash static names, but stay usable without a manifest.
 
     Production runs ``collectstatic``, so the manifest is always there.  A fresh
