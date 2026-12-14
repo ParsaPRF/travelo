@@ -8,7 +8,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from blog.models import Category, Post
-from blog.views import excerpt
+from blog.views import excerpt, with_feedback
 from website.forms import ContactForm, NewsletterForm
 from website.models import Testimonial
 
@@ -89,14 +89,17 @@ def home_testimonials():
 
 
 def index_view(request):
-    popular_places = list(published_posts().order_by('-counted_views', '-published_date')[:6])
+    popular_places = list(
+        with_feedback(published_posts())
+        .order_by('-counted_views', '-published_date')[:6]
+    )
     for post in popular_places:
         post.excerpt_text = excerpt(post.content, 18)
 
     context = {
         'destinations': destination_cards(),
         'popular_places': popular_places,
-        'recent_trips': published_posts().order_by('-published_date')[:3],
+        'recent_trips': with_feedback(published_posts()).order_by('-published_date')[:3],
         'testimonials': home_testimonials(),
         'video_url': VIDEO_URL,
         'video_id': youtube_id(VIDEO_URL),

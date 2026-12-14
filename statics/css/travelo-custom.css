@@ -43,3 +43,151 @@
   border-left: 3px solid #1EC6B6;
   padding-left: 18px;
   color: #7A838B; }
+
+
+/* ---------- stars: one grey row with a gold row clipped on top ----------- */
+.rating_stars {
+  position: relative;
+  display: inline-block;
+  line-height: 1;
+  white-space: nowrap;
+  vertical-align: -1px; }
+
+.rating_stars_base,
+.rating_stars_fill {
+  display: inline-block;
+  letter-spacing: 2px;
+  font-size: 13px; }
+
+.rating_stars_base {
+  color: #d7dee6; }
+
+.rating_stars_fill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: hidden;
+  color: #fdae5c; }
+
+.rating_stars_base i,
+.rating_stars_fill i {
+  font-size: 13px; }
+
+/* ---------- the like button ---------------------------------------------- */
+.like_form {
+  display: inline-block;
+  margin: 0; }
+
+.like_btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px;
+  border: 1px solid #e6ecf3;
+  border-radius: 30px;
+  background: #fff;
+  color: #42505e;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  transition: 0.2s; }
+
+.like_btn i {
+  font-size: 15px;
+  color: #9aa7b4; }
+
+.like_btn:hover {
+  border-color: #ffb3b8;
+  background: #fff6f6; }
+
+.like_btn:hover i {
+  color: #ff4a52; }
+
+.like_btn.is_liked {
+  border-color: #ffc9cc;
+  background: #fff3f4;
+  color: #d8353d; }
+
+.like_btn.is_liked i {
+  color: #ff4a52; }
+
+.like_count {
+  font-variant-numeric: tabular-nums; }
+
+/* ---------- the star picker in the review form --------------------------- */
+.star_picker {
+  display: inline-flex;
+  flex-direction: row-reverse;
+  gap: 4px;
+  border: 0;
+  padding: 0;
+  margin: 0; }
+
+.star_picker input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0; }
+
+.star_picker label {
+  cursor: pointer;
+  color: #d7dee6;
+  font-size: 24px;
+  line-height: 1;
+  transition: color 0.15s; }
+
+.star_picker label:hover,
+.star_picker label:hover ~ label,
+.star_picker input:checked ~ label {
+  color: #fdae5c; }
+
+.star_picker input:focus-visible + label {
+  outline: 2px solid #1ec6b6;
+  outline-offset: 2px;
+  border-radius: 4px; }
+
+/* ---------- feedback block on the post page ------------------------------ */
+.post_feedback {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px;
+  padding: 16px 18px;
+  border: 1px solid #eef1f5;
+  border-radius: 12px;
+  background: #fbfdff;
+  margin-bottom: 22px; }
+
+.post_feedback_score {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  color: #7a838b; }
+
+.post_feedback_score strong {
+  font-size: 20px;
+  color: #040e27; }
+
+.post_review_form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto; }
+
+.post_review_form .post_review_hint {
+  font-size: 13px;
+  color: #8b97a3; }
+
+.post_review_form button {
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 30px;
+  background: #1ec6b6;
+  color: #fff;
+  font-size: 13px;
+  cursor: pointer; }
+
+.post_review_form button:hover {
+  background: #17a89c; }

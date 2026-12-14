@@ -100,7 +100,11 @@ class BlogSingleTests(PostFactoryMixin, TestCase):
     def test_login_required_post_redirects_anonymous_users(self):
         post = self.make_post(login_require=True)
         response = self.client.get(post.get_absolute_url())
-        self.assertRedirects(response, reverse('accounts:login'))
+        # the login form remembers the story, so signing in lands back on it
+        self.assertRedirects(
+            response,
+            '{}?next={}'.format(reverse('accounts:login'), post.get_absolute_url()),
+        )
 
     def test_unpublished_post_is_404(self):
         post = self.make_post(status=False)
@@ -400,3 +404,128 @@ class SidebarThemeTests(PostFactoryMixin, TestCase):
         groups = postcategories()['categories']
 
         self.assertEqual(groups, [])
+
+
+class LikeTests(PostFactoryMixin, TestCase):
+    """One heart per person, and the count is on the page and in the lists."""
+
+    def setUp(self):
+        self.author = User.objects.get_or_create(
+            username='author', defaults={'email': 'author@example.com'}
+        )[0]
+        self.reader = User.objects.create_user('reader', 'reader@example.com', 'p4ss!word')
+        self.post = self.make_post(title='Likeable')
+
+    def test_the_heart_needs_a_login(self):
+        response = self.client.post(reverse('blog:like', args=[self.post.pk]))
+        self.assertEqual(response.status_code, 302)
+        self.assertIn(reverse('accounts:login'), response['Location'])
+        self.assertEqual(self.post.likes.count(), 0)
+
+    def test_a_heart_is_added_and_taken_back(self):
+        self.client.force_login(self.reader)
+        url = reverse('blog:like', args=[self.post.pk])
+
+        self.client.post(url)
+        self.assertEqual(self.post.likes.count(), 1)
+        self.assertTrue(self.post.likes.filter(user=self.reader).exists())
+
+        self.client.post(url)
+        self.assertEqual(self.post.likes.count(), 0)
+
+    def test_the_page_shows_the_count_and_the_liked_state(self):
+        self.client.force_login(self.reader)
+        self.client.post(reverse('blog:like', args=[self.post.pk]))
+
+        response = self.client.get(self.post.get_absolute_url())
+
+        self.assertEqual(response.context['likes_count'], 1)
+        self.assertTrue(response.context['liked'])
+        self.assertContains(response, 'is_liked')
+
+    def test_a_private_post_cannot_be_liked_by_a_stranger(self):
+        secret = self.make_post(title='Secret', is_private=True)
+        self.client.force_login(self.reader)
+
+        response = self.client.post(reverse('blog:like', args=[secret.pk]))
+
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(secret.likes.count(), 0)
+
+
+class ReviewTests(PostFactoryMixin, TestCase):
+    """Stars: one review per reader, the average and the count follow."""
+
+    def setUp(self):
+        self.author = User.objects.get_or_create(
+            username='author', defaults={'email': 'author@example.com'}
+        )[0]
+        self.reader = User.objects.create_user('reader', 'reader@example.com', 'p4ss!word')
+        self.other = User.objects.create_user('other', 'other@example.com', '0ther!pass')
+        self.post = self.make_post(title='Rateable')
+
+    def test_a_star_needs_a_login(self):
+        response = self.client.post(reverse('blog:review', args=[self.post.pk]), {'stars': 4})
+        self.assertIn(reverse('accounts:login'), response['Location'])
+        self.assertEqual(self.post.reviews.count(), 0)
+
+    def test_a_review_is_saved_and_counted(self):
+        self.client.force_login(self.reader)
+
+        self.client.post(reverse('blog:review', args=[self.post.pk]), {'stars': 4})
+
+        review = self.post.reviews.get(user=self.reader)
+        self.assertEqual(review.stars, 4)
+        page = self.client.get(self.post.get_absolute_url())
+        self.assertEqual(page.context['reviews_count'], 1)
+        self.assertEqual(page.context['average_rating'], 4)
+
+    def test_a_second_review_updates_the_first(self):
+        self.client.force_login(self.reader)
+        url = reverse('blog:review', args=[self.post.pk])
+
+        self.client.post(url, {'stars': 2})
+        self.client.post(url, {'stars': 5})
+
+        self.assertEqual(self.post.reviews.count(), 1)
+        self.assertEqual(self.post.reviews.get().stars, 5)
+
+    def test_the_average_is_over_everyone(self):
+        self.client.force_login(self.reader)
+        self.client.post(reverse('blog:review', args=[self.post.pk]), {'stars': 4})
+        self.client.force_login(self.other)
+        self.client.post(reverse('blog:review', args=[self.post.pk]), {'stars': 2})
+
+        response = self.client.get(self.post.get_absolute_url())
+
+        self.assertEqual(response.context['reviews_count'], 2)
+        self.assertEqual(response.context['average_rating'], 3)
+
+    def test_a_rating_outside_one_to_five_is_turned_down(self):
+        self.client.force_login(self.reader)
+        url = reverse('blog:review', args=[self.post.pk])
+
+        for stars in ('0', '6', 'abc', ''):
+            with self.subTest(stars=stars):
+                self.client.post(url, {'stars': stars})
+                self.assertEqual(self.post.reviews.count(), 0)
+
+    def test_the_author_cannot_review_their_own_story(self):
+        self.client.force_login(self.author)
+
+        self.client.post(reverse('blog:review', args=[self.post.pk]), {'stars': 5})
+
+        self.assertEqual(self.post.reviews.count(), 0)
+
+    def test_the_stars_are_on_the_cards_too(self):
+        self.client.force_login(self.reader)
+        self.client.post(reverse('blog:review', args=[self.post.pk]), {'stars': 5})
+        self.client.logout()
+
+        blog_list = self.client.get(reverse('blog:index'))
+        home = self.client.get(reverse('website:index'))
+
+        for response in (blog_list, home):
+            with self.subTest(page=response.request['PATH_INFO']):
+                self.assertContains(response, 'rating_stars')
+                self.assertContains(response, 'Review')

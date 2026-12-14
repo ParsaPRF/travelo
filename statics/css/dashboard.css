@@ -1126,3 +1126,17 @@
   margin-left: 6px;
   font-size: 11px;
   color: #a2adb8; }
+
+/* ---------- the quick switch under a post -------------------------------- */
+.dash_switch {
+  margin-top: 14px;
+  align-items: center; }
+
+.dash_switch .dash_check {
+  cursor: pointer; }
+
+.dash_switch input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--dash-teal);
+  cursor: pointer; }

@@ -580,3 +580,13 @@ function initPriceRangeSlider() {
   // Initial update
   updateSlider();
 }
+
+// ========================================
+// Dashboard switches: save as soon as they move
+// ========================================
+document.addEventListener('change', function (event) {
+  var input = event.target.closest('[data-submit-on-change]');
+  if (!input) return;
+  var form = input.closest('form');
+  if (form) form.submit();
+});

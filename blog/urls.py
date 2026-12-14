@@ -12,5 +12,7 @@ urlpatterns = [
     path('tag/<str:tag_name>/', views.blog_view, name='tag'),
     path('author/<str:author_username>/', views.blog_view, name='author'),
     path('<int:pid>/', views.blog_single, name='single'),
+    path('<int:pid>/like/', views.post_like, name='like'),
+    path('<int:pid>/review/', views.post_review, name='review'),
     path('rss/feed/', LatestEntriesFeed(), name='feed'),
 ]

@@ -1,14 +1,17 @@
 from django.contrib import messages
 from django.contrib.auth import get_user_model
+from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
-from django.db.models import F, Q
+from django.db.models import Avg, Count, F, Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.html import strip_tags
+from django.views.decorators.http import require_POST
 
 from blog.forms import CommentForm
-from blog.models import Comment, Post
+from blog.models import Comment, Post, PostLike, PostReview
 
 
 def excerpt(text, word_limit=20):
@@ -20,6 +23,25 @@ def excerpt(text, word_limit=20):
     return plain
 
 
+def with_feedback(posts):
+    """Add the like count, the review count and the average stars to each row."""
+    return posts.annotate(
+        likes_count=Count('likes', distinct=True),
+        reviews_count=Count('reviews', distinct=True),
+        average_rating=Avg('reviews__stars'),
+    ).distinct()
+
+
+def visible_post(request, pk):
+    """The post behind a url, or a 404: same rule as the page itself."""
+    post = get_object_or_404(Post, pk=pk)
+    if not post.is_published:
+        raise Http404('No post matches the given query.')
+    if post.is_private and post.author_id != request.user.id:
+        raise Http404('No post matches the given query.')
+    return post
+
+
 def published_posts():
     # only posts that are published, already dated, and not marked private
     return Post.objects.filter(
@@ -28,7 +50,7 @@ def published_posts():
 
 
 def blog_view(request, **kwargs):
-    posts = published_posts()
+    posts = with_feedback(published_posts())
 
     cat_name = kwargs.get('cat_name')
     if cat_name is not None:
@@ -66,16 +88,12 @@ def blog_view(request, **kwargs):
 
 
 def blog_single(request, pid):
-    post = get_object_or_404(Post, pk=pid)
-    # a draft or a post scheduled for later does not exist for a reader yet
-    if not post.is_published:
-        raise Http404('No post matches the given query.')
-    # a private post is the author's own copy of the page, nobody else's
-    if post.is_private and post.author_id != request.user.id:
-        raise Http404('No post matches the given query.')
+    post = visible_post(request, pid)
 
     if post.login_require and not request.user.is_authenticated:
-        return redirect('accounts:login')
+        return redirect('{}?next={}'.format(
+            reverse('accounts:login'), post.get_absolute_url()
+        ))
 
     if request.method == 'POST':
         form = CommentForm(request.POST, post=post)
@@ -110,14 +128,67 @@ def blog_single(request, pid):
         created_date__gt=post.created_date
     ).order_by('created_date').first()
 
+    reviews = post.reviews.select_related('user')
+    rating = reviews.aggregate(average=Avg('stars'), total=Count('pk'))
+    my_review = None
+    liked = False
+    if request.user.is_authenticated:
+        my_review = reviews.filter(user=request.user).first()
+        liked = post.likes.filter(user=request.user).exists()
+
     context = {
         'post': post,
         'prev_post': prev_post,
         'next_post': next_post,
         'comments': comments,
         'form': form,
+        'likes_count': post.likes.count(),
+        'liked': liked,
+        'reviews_count': rating['total'] or 0,
+        'average_rating': rating['average'] or 0,
+        'my_review': my_review,
+        'star_choices': PostReview.STARS,
+        'can_review': post.author_id != request.user.id,
     }
     return render(request, 'blog/blog-single.html', context)
+
+
+@login_required
+@require_POST
+def post_like(request, pid):
+    """Heart a post, or take the heart back."""
+    post = visible_post(request, pid)
+    like, created = PostLike.objects.get_or_create(post=post, user=request.user)
+    if created:
+        messages.success(request, 'Saved to your liked stories.')
+    else:
+        like.delete()
+        messages.success(request, 'Removed from your liked stories.')
+    return redirect(post.get_absolute_url() + '#feedback')
+
+
+@login_required
+@require_POST
+def post_review(request, pid):
+    """Give or change the stars on a post; one review per person."""
+    post = visible_post(request, pid)
+    if post.author_id == request.user.id:
+        messages.error(request, 'You cannot review your own story.')
+        return redirect(post.get_absolute_url() + '#feedback')
+
+    try:
+        stars = int(request.POST.get('stars', ''))
+    except (TypeError, ValueError):
+        stars = 0
+    if stars not in dict(PostReview.STARS):
+        messages.error(request, 'Pick a rating between one and five stars.')
+        return redirect(post.get_absolute_url() + '#feedback')
+
+    PostReview.objects.update_or_create(
+        post=post, user=request.user, defaults={'stars': stars},
+    )
+    messages.success(request, 'Thanks, your rating is saved.')
+    return redirect(post.get_absolute_url() + '#feedback')
 
 
 def blog_category(request, cat_name):
@@ -126,7 +197,7 @@ def blog_category(request, cat_name):
 
 def blog_search(request):
     query = request.GET.get('s', '').strip()
-    posts = published_posts()
+    posts = with_feedback(published_posts())
     if query:
         # title or content
         posts = posts.filter(title__icontains=query) | posts.filter(content__icontains=query)

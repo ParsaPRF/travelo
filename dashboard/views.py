@@ -8,7 +8,7 @@ from django.contrib.auth import update_session_auth_hash
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import PasswordChangeForm
 from django.core.paginator import Paginator
-from django.db.models import Count, Q, Sum
+from django.db.models import Avg, Count, Q, Sum
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
@@ -263,6 +263,23 @@ def post_edit(request, pk):
 
 
 @login_required
+@require_POST
+def post_login_require(request, pk):
+    """The quick switch: turn "only logged in readers" on or off."""
+    post = _own_post(request, pk)
+    post.login_require = not post.login_require
+    post.save(update_fields=['login_require'])
+    if post.login_require:
+        messages.success(
+            request,
+            'Only logged in readers now: visitors see the story but the body asks for a login.',
+        )
+    else:
+        messages.success(request, 'The post is public again.')
+    return redirect('dashboard:post_detail', pk=post.pk)
+
+
+@login_required
 def post_delete(request, pk):
     post = _own_post(request, pk)
     if request.method == 'POST':
@@ -286,11 +303,16 @@ def post_detail(request, pk):
     )
     approved = comments.filter(approved=True).count()
 
+    rating = post.reviews.aggregate(average=Avg('stars'), total=Count('pk'))
+
     context = {
         'post': post,
         'comments': comments,
         'approved_comments': approved,
         'pending_comments': comments.count() - approved,
+        'likes_count': post.likes.count(),
+        'reviews_count': rating['total'] or 0,
+        'average_rating': rating['average'] or 0,
         'reply_form': ReplyForm(),
         'active': 'posts',
     }

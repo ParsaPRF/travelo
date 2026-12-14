@@ -131,3 +131,41 @@ class CommentReply(models.Model):
 
     def __str__(self):
         return 'reply by {} on {}'.format(self.author.username, self.comment_id)
+
+
+class PostLike(models.Model):
+    """One heart per person per post."""
+
+    post = models.ForeignKey(Post, on_delete=models.CASCADE, related_name='likes')
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='post_likes')
+    created_date = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_date']
+        constraints = [
+            models.UniqueConstraint(fields=('post', 'user'), name='one_like_per_person')
+        ]
+
+    def __str__(self):
+        return '{} likes {}'.format(self.user.username, self.post_id)
+
+
+class PostReview(models.Model):
+    """The stars a reader gives a post: one review per person, 1 to 5."""
+
+    STARS = ((1, '1 star'), (2, '2 stars'), (3, '3 stars'), (4, '4 stars'), (5, '5 stars'))
+
+    post = models.ForeignKey(Post, on_delete=models.CASCADE, related_name='reviews')
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='post_reviews')
+    stars = models.PositiveSmallIntegerField(choices=STARS)
+    created_date = models.DateTimeField(auto_now_add=True)
+    updated_date = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-updated_date']
+        constraints = [
+            models.UniqueConstraint(fields=('post', 'user'), name='one_review_per_person')
+        ]
+
+    def __str__(self):
+        return '{}: {} star(s) on {}'.format(self.user.username, self.stars, self.post_id)

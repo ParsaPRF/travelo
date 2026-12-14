@@ -43,11 +43,64 @@
                             <span><i class="fa-regular fa-calendar"></i>{{ post.published_date|date:"M d, Y" }}</span>
                             <span><i class="fa-regular fa-eye"></i>{{ post.counted_views }} views</span>
                             <span><i class="fa-regular fa-comment"></i>{{ comments|length }} comment{{ comments|length|pluralize }}</span>
+                            <span class="post_meta_rating">{% include 'blog/_stars.html' with average=average_rating count=reviews_count %}</span>
                         </div>
 
                         {# the editor stores html, so it goes out as is #}
                         <div class="post_content">
                             {{ post.content|safe }}
+                        </div>
+
+                        <div class="post_feedback" id="feedback">
+                            <form method="post" action="{% url 'blog:like' post.pk %}" class="like_form">
+                                {% csrf_token %}
+                                {% if user.is_authenticated %}
+                                <button type="submit"
+                                        class="like_btn {% if liked %}is_liked{% endif %}"
+                                        aria-pressed="{{ liked|yesno:'true,false' }}"
+                                        title="{% if liked %}Take your like back{% else %}Like this story{% endif %}">
+                                    <i class="{% if liked %}fa-solid{% else %}fa-regular{% endif %} fa-heart" aria-hidden="true"></i>
+                                    <span class="like_count">{{ likes_count }}</span>
+                                </button>
+                                {% else %}
+                                <a class="like_btn" href="{% url 'accounts:login' %}?next={{ post.get_absolute_url|urlencode }}"
+                                   title="Sign in to like this story">
+                                    <i class="fa-regular fa-heart" aria-hidden="true"></i>
+                                    <span class="like_count">{{ likes_count }}</span>
+                                </a>
+                                {% endif %}
+                            </form>
+
+                            <div class="post_feedback_score">
+                                <strong>{{ average_rating|floatformat:1 }}</strong>
+                                {% include 'blog/_stars.html' with average=average_rating count=reviews_count %}
+                                <span>{{ reviews_count }} review{{ reviews_count|pluralize }}</span>
+                            </div>
+
+                            {% if user.is_authenticated and can_review %}
+                            <form method="post" action="{% url 'blog:review' post.pk %}" class="post_review_form">
+                                {% csrf_token %}
+                                <span class="post_review_hint">{% if my_review %}Your rating{% else %}Rate this story{% endif %}</span>
+                                <fieldset class="star_picker">
+                                    <legend class="visually-hidden">Stars</legend>
+                                    {% for value, label in star_choices reversed %}
+                                    <input type="radio" name="stars" value="{{ value }}"
+                                           id="star-{{ value }}"
+                                           {% if my_review.stars == value %}checked{% endif %}>
+                                    <label for="star-{{ value }}" title="{{ label }}">
+                                        <i class="fa-solid fa-star" aria-hidden="true"></i>
+                                        <span class="visually-hidden">{{ label }}</span>
+                                    </label>
+                                    {% endfor %}
+                                </fieldset>
+                                <button type="submit">{% if my_review %}Update{% else %}Send{% endif %}</button>
+                            </form>
+                            {% elif not user.is_authenticated %}
+                            <p class="post_review_hint">
+                                <a href="{% url 'accounts:login' %}?next={{ post.get_absolute_url|urlencode }}">Sign in</a>
+                                to rate this story.
+                            </p>
+                            {% endif %}
                         </div>
 
                         {% with post_tags=post.tags.all %}

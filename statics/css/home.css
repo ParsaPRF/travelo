@@ -275,3 +275,22 @@
   border: 1px solid rgba(30, 198, 182, 0.35);
   color: #17a89c;
   font-size: 42px; }
+
+/* ---------- the stars keep orange and grey inside the place cards --------
+   these two parents are the ones that colour every icon teal, so the star
+   rows need to be at least as specific as they are */
+.popular_places_area .single_place .place_info .rating_days .rating_stars .rating_stars_base i {
+  color: #d7dee6;
+  margin: 0; }
+
+.popular_places_area .single_place .place_info .rating_days .rating_stars .rating_stars_fill i {
+  color: #fdae5c;
+  margin: 0; }
+
+.popular_places_area .single_place .place_info .rating_days .rating_count {
+  font-size: 13px;
+  color: var(--home-grey);
+  text-decoration: none; }
+
+.popular_places_area .single_place .place_info .rating_days .rating_count:hover {
+  color: var(--home-teal); }

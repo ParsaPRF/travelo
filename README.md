@@ -61,6 +61,15 @@ The cover photos are copied from `statics/img/blog/` into `media/blog/` by the
 command. Those files come from Wikimedia Commons, the source page and the licence
 of each one is listed in `statics/img/blog/CREDITS.json`.
 
+## Likes and stars
+
+Every post has a heart and a 1-to-5 star rating, both stored per account: one
+like per person, one review per person (rating again updates it, and an author
+cannot review their own story). The post page shows the count, the average and
+a star picker for a signed-in reader; the cards show the average as stars with
+the number of reviews, laid out like the original template. Both actions need a
+login and the login form brings the reader back to the post.
+
 ## Categories
 
 A story is sorted by what it is about first and by place second. The top level
@@ -99,9 +108,10 @@ Every account has a `/dashboard/` area, linked from the user menu in the header:
   **Private** keeps the post live but only for its author (everybody else gets a
   404), and **Publish at** schedules it - a future date keeps it off the blog
   until that minute, the dashboard shows it under Scheduled.
-- **A page per post**: visits, live and pending comments, approve/hide with one
-  button and an answer box; the answer is signed with the author name and shows
-  under the comment on the blog once that comment is approved.
+- **A page per post**: visits, likes, the average rating, live and pending
+  comments, approve/hide with one button and an answer box; the answer is signed
+  with the author name and shows under the comment on the blog once that comment
+  is approved. A switch right there turns "Only logged in readers" on and off.
 
 The pages are scoped to `request.user`: a post id in the url that belongs to
 somebody else is a 404, not a peek.

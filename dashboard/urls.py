@@ -15,6 +15,11 @@ urlpatterns = [
     path('posts/<int:pk>/edit/', views.post_edit, name='post_edit'),
     path('posts/<int:pk>/delete/', views.post_delete, name='post_delete'),
     path(
+        'posts/<int:pk>/login-require/',
+        views.post_login_require,
+        name='post_login_require',
+    ),
+    path(
         'posts/<int:pk>/comments/<int:comment_id>/approve/',
         views.comment_approve,
         name='comment_approve',

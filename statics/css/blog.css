@@ -985,3 +985,38 @@
 .blog_sidebar .blog_cat_list .list-group-item.is_theme a {
   font-weight: 600;
   color: var(--blog-dark); }
+
+/* ---------- stars keep their own colours inside the meta rows ------------- */
+.post_meta .rating_stars i,
+.blog_card_meta .rating_stars i,
+.rating_days .rating_stars i {
+  margin: 0;
+  font-size: 13px; }
+
+.post_meta .rating_stars .rating_stars_base i,
+.blog_card_meta .rating_stars .rating_stars_base i,
+.rating_days .rating_stars .rating_stars_base i {
+  color: #d7dee6; }
+
+.post_meta .rating_stars .rating_stars_fill i,
+.blog_card_meta .rating_stars .rating_stars_fill i,
+.rating_days .rating_stars .rating_stars_fill i {
+  color: #fdae5c; }
+
+/* the (N Review) link sits beside the stars, not like a meta icon */
+.rating_count {
+  font-size: 13px;
+  color: #7a838b;
+  text-decoration: none; }
+
+.rating_count:hover {
+  color: #1ec6b6; }
+
+/* the card meta colours every icon teal, the stars are the exception */
+.blog_card_meta .rating_stars .rating_stars_base i {
+  color: #d7dee6;
+  margin: 0; }
+
+.blog_card_meta .rating_stars .rating_stars_fill i {
+  color: #fdae5c;
+  margin: 0; }

@@ -32,6 +32,8 @@
             <div class="dash_meta_inline">
                 <span><i class="fa-regular fa-eye" aria-hidden="true"></i> {{ post.counted_views|intcomma }} visits</span>
                 <span><i class="fa-regular fa-comment" aria-hidden="true"></i> {{ comments|length }} comments</span>
+                <span><i class="fa-regular fa-heart" aria-hidden="true"></i> {{ likes_count }} like{{ likes_count|pluralize }}</span>
+                <span><i class="fa-solid fa-star" aria-hidden="true"></i> {{ average_rating|floatformat:1 }} from {{ reviews_count }} review{{ reviews_count|pluralize }}</span>
                 <span><i class="fa-regular fa-calendar" aria-hidden="true"></i> {{ post.created_date|date:"M j, Y" }}</span>
                 {% if post.published_date %}
                 <span><i class="fa-solid fa-upload" aria-hidden="true"></i> {{ post.published_date|date:"M j, Y" }}</span>
@@ -51,6 +53,23 @@
             <i class="fa-regular fa-trash-can" aria-hidden="true"></i> Delete
         </a>
     </div>
+
+    <form method="post" action="{% url 'dashboard:post_login_require' post.pk %}"
+          class="dash_checkrow dash_switch" data-auto-submit>
+        {% csrf_token %}
+        <label class="dash_check">
+            <input type="checkbox" name="login_require"
+                   {% if post.login_require %}checked{% endif %}
+                   data-submit-on-change>
+            <span>
+                Only logged in readers
+                <small>
+                    The post is visible on the blog but the body asks for a login.
+                    {% if post.login_require %}On{% else %}Off{% endif %} right now.
+                </small>
+            </span>
+        </label>
+    </form>
 </div>
 
 <div class="dash_card">

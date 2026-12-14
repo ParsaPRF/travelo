@@ -825,3 +825,48 @@ class CategoryTreeTests(DashboardTestCase):
         page = self.client.get(reverse('blog:category', args=['Italy (test)']))
 
         self.assertContains(page, self.post.title)
+
+
+class LoginRequireToggleTests(DashboardTestCase):
+    """The switch under a post turns "only logged in readers" on and off."""
+
+    def url(self, post=None):
+        return reverse('dashboard:post_login_require', args=[(post or self.post).pk])
+
+    def test_the_switch_flips_the_flag(self):
+        self.login()
+        self.assertFalse(self.post.login_require)
+
+        self.client.post(self.url())
+        self.post.refresh_from_db()
+        self.assertTrue(self.post.login_require)
+
+        self.client.post(self.url())
+        self.post.refresh_from_db()
+        self.assertFalse(self.post.login_require)
+
+    def test_a_get_is_not_allowed(self):
+        self.login()
+
+        self.assertEqual(self.client.get(self.url()).status_code, 405)
+
+    def test_only_the_owner_can_flip_it(self):
+        self.login(self.other, '0ther!secret')
+
+        response = self.client.post(self.url())
+
+        self.assertEqual(response.status_code, 404)
+        self.post.refresh_from_db()
+        self.assertFalse(self.post.login_require)
+
+    def test_the_page_shows_the_switch_and_the_feedback_counts(self):
+        self.login()
+
+        html = self.client.get(
+            reverse('dashboard:post_detail', args=[self.post.pk])
+        ).content.decode()
+
+        self.assertIn('data-submit-on-change', html)
+        self.assertIn('login_require', html)
+        self.assertIn('like', html)
+        self.assertIn('review', html)
