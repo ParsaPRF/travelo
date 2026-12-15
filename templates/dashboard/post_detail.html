@@ -88,9 +88,17 @@
     {% with replies=comment.replies.all %}
     <article class="dash_comment {% if not comment.approved %}is_pending{% endif %}">
         <header class="dash_comment_head">
-            <span class="dash_comment_avatar" aria-hidden="true">{{ comment.name|first|upper }}</span>
+            <span class="dash_comment_avatar" aria-hidden="true">{{ comment.display_name|first|upper }}</span>
             <div class="dash_comment_who">
-                <strong>{{ comment.name }}</strong>
+                <strong>{{ comment.display_name }}</strong>
+                {% if comment.stars %}
+                <span class="dash_comment_stars" title="{{ comment.stars }} of 5 stars">
+                    {% for star in '12345'|make_list %}<i class="{% if forloop.counter <= comment.stars %}fa-solid{% else %}fa-regular{% endif %} fa-star" aria-hidden="true"></i>{% endfor %}
+                </span>
+                {% endif %}
+                {% if not comment.confirmed %}
+                <span class="dash_badge is_draft">waits for the email</span>
+                {% endif %}
                 <span>{{ comment.email }} · {{ comment.created_date|date:"M j, Y H:i" }}</span>
             </div>
             {% if comment.approved %}

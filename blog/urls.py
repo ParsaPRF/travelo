@@ -14,5 +14,6 @@ urlpatterns = [
     path('<int:pid>/', views.blog_single, name='single'),
     path('<int:pid>/like/', views.post_like, name='like'),
     path('<int:pid>/review/', views.post_review, name='review'),
+    path('comment/<str:token>/confirm/', views.comment_confirm, name='comment_confirm'),
     path('rss/feed/', LatestEntriesFeed(), name='feed'),
 ]

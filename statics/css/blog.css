@@ -1020,3 +1020,66 @@
 .blog_card_meta .rating_stars .rating_stars_fill i {
   color: #fdae5c;
   margin: 0; }
+
+/* ---------- commenting: the account is the identity ---------------------- */
+.comment_as {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  margin-bottom: 18px;
+  border: 1px solid #eef1f5;
+  border-radius: 10px;
+  background: #fbfdff;
+  font-size: 14px;
+  color: var(--blog-grey); }
+
+.comment_as strong {
+  color: var(--blog-dark); }
+
+.comment_as_avatar {
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  font-size: 13px; }
+
+.comment_avatar_img {
+  object-fit: cover;
+  border-radius: 50%; }
+
+.comment_item h4 .comment_stars {
+  margin-left: 8px;
+  letter-spacing: 1px;
+  font-size: 12px;
+  color: #fdae5c; }
+
+.comment_star_picker {
+  display: inline-flex;
+  flex-direction: row-reverse;
+  gap: 4px;
+  border: 0;
+  padding: 0;
+  margin: 0; }
+
+.comment_star_picker input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0; }
+
+.comment_star_picker label {
+  cursor: pointer;
+  font-size: 22px;
+  line-height: 1;
+  color: #d7dee6;
+  transition: color 0.15s; }
+
+.comment_star_picker label:hover,
+.comment_star_picker label:hover ~ label,
+.comment_star_picker input:checked ~ label {
+  color: #fdae5c; }
+
+.comment_star_picker input:focus-visible + label {
+  outline: 2px solid #1ec6b6;
+  outline-offset: 2px;
+  border-radius: 4px; }

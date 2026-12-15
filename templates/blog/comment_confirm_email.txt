@@ -1,0 +1,14 @@
+Hi {{ name }},
+
+one click and your comment on "{{ post_title }}" is kept:
+
+{{ link }}
+
+You wrote:
+
+{{ message }}
+
+If you did not write this, ignore the mail and nothing is stored.
+
+-- {{ site_name }}
+{{ post_url }}

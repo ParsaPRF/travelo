@@ -1,9 +1,11 @@
 from datetime import timedelta
 
 from django.contrib.auth.models import User
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
+
+from django.core import mail
 
 from blog.models import Category, Comment, CommentReply, Post
 
@@ -80,22 +82,29 @@ class BlogSingleTests(PostFactoryMixin, TestCase):
             'email': 'ali@example.com',
             'subject': '',
             'message': 'nice post',
+            'stars': 5,
         })
 
         self.assertRedirects(response, post.get_absolute_url())
         comment = Comment.objects.get()
         self.assertEqual(comment.post_id, post.id)
         self.assertFalse(comment.approved)
+        # a visitor proves the address first
+        self.assertFalse(comment.confirmed)
+        self.assertTrue(comment.confirm_token)
 
-    def test_empty_name_becomes_unknown(self):
+    def test_a_visitor_has_to_give_a_name(self):
         post = self.make_post()
-        self.client.post(post.get_absolute_url(), {
+        response = self.client.post(post.get_absolute_url(), {
             'name': '   ',
             'email': 'anon@example.com',
             'subject': '',
             'message': 'hello',
+            'stars': 3,
         })
-        self.assertEqual(Comment.objects.get().name, 'unknown')
+        # the field is required now, so nothing is staged for a nameless comment
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(Comment.objects.exists())
 
     def test_login_required_post_redirects_anonymous_users(self):
         post = self.make_post(login_require=True)
@@ -529,3 +538,119 @@ class ReviewTests(PostFactoryMixin, TestCase):
             with self.subTest(page=response.request['PATH_INFO']):
                 self.assertContains(response, 'rating_stars')
                 self.assertContains(response, 'Review')
+
+
+@override_settings(EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')
+class CommentIdentityTests(PostFactoryMixin, TestCase):
+    """Signed in: the account is the identity. Visitor: the mail is."""
+
+    def setUp(self):
+        mail.outbox.clear()
+        self.author = User.objects.get_or_create(
+            username='author', defaults={'email': 'author@example.com'}
+        )[0]
+        self.reader = User.objects.create_user(
+            'reader', 'reader@example.com', 'p4ss!word', first_name='Negar', last_name='Rahimi',
+        )
+        self.post = self.make_post(title='Talking point')
+
+    def post_comment(self, **data):
+        payload = {'message': 'A good read.', 'stars': 5}
+        payload.update(data)
+        return self.client.post(self.post.get_absolute_url(), payload)
+
+    def test_a_signed_in_reader_only_writes_the_text(self):
+        self.client.force_login(self.reader)
+
+        html = self.client.get(self.post.get_absolute_url()).content.decode()
+
+        self.assertNotIn('name="name"', html)
+        self.assertNotIn('name="email"', html)
+        self.assertIn('Commenting as', html)
+        self.assertIn('Negar Rahimi', html)
+
+    def test_a_signed_in_comment_uses_the_account(self):
+        self.client.force_login(self.reader)
+
+        self.post_comment()
+
+        comment = Comment.objects.get()
+        self.assertEqual(comment.user, self.reader)
+        self.assertEqual(comment.display_name, 'Negar Rahimi')
+        self.assertEqual(comment.email, 'reader@example.com')
+        self.assertTrue(comment.confirmed)
+        self.assertFalse(comment.approved)
+
+    def test_the_stars_of_a_signed_in_comment_count_for_the_post(self):
+        self.client.force_login(self.reader)
+
+        self.post_comment(stars=4)
+
+        self.assertEqual(self.post.reviews.get(user=self.reader).stars, 4)
+
+    def test_a_visitor_comment_waits_for_the_mail(self):
+        response = self.post_comment(name='Ali', email='ali@example.com')
+
+        self.assertRedirects(response, self.post.get_absolute_url())
+        comment = Comment.objects.get()
+        self.assertFalse(comment.confirmed)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn(comment.confirm_token, mail.outbox[0].body)
+
+        # hidden on the page until confirmed, even if an editor approves it
+        comment.approved = True
+        comment.save(update_fields=['approved'])
+        page = self.client.get(self.post.get_absolute_url())
+        self.assertNotContains(page, 'A good read.')
+
+    def test_the_link_in_the_mail_confirms_the_comment(self):
+        self.client.post(self.post.get_absolute_url(), {
+            'name': 'Ali', 'email': 'ali@example.com',
+            'message': 'Confirmed one.', 'stars': 4,
+        })
+        comment = Comment.objects.get()
+
+        response = self.client.get(
+            reverse('blog:comment_confirm', args=[comment.confirm_token])
+        )
+
+        self.assertRedirects(response, self.post.get_absolute_url() + '#comments')
+        comment.refresh_from_db()
+        self.assertTrue(comment.confirmed)
+        self.assertIsNotNone(comment.confirmed_date)
+
+    def test_confirming_with_a_known_email_attaches_the_account(self):
+        self.client.post(self.post.get_absolute_url(), {
+            'name': 'Typed Name', 'email': 'reader@example.com',
+            'message': 'I am Negar.', 'stars': 5,
+        })
+        comment = Comment.objects.get()
+
+        self.client.get(reverse('blog:comment_confirm', args=[comment.confirm_token]))
+
+        comment.refresh_from_db()
+        self.assertEqual(comment.user, self.reader)
+        self.assertEqual(comment.display_name, 'Negar Rahimi')
+        # the stars of a proven account reach the post rating too
+        self.assertEqual(self.post.reviews.get(user=self.reader).stars, 5)
+
+    def test_a_confirmed_and_approved_comment_shows_with_its_stars(self):
+        self.client.post(self.post.get_absolute_url(), {
+            'name': 'Ali', 'email': 'ali@example.com',
+            'message': 'Worth reading twice.', 'stars': 3,
+        })
+        comment = Comment.objects.get()
+        comment.confirmed = True
+        comment.approved = True
+        comment.save(update_fields=['confirmed', 'approved'])
+
+        page = self.client.get(self.post.get_absolute_url())
+
+        self.assertContains(page, 'Worth reading twice.')
+        self.assertContains(page, 'comment_stars')
+
+    def test_a_comment_without_stars_is_turned_down(self):
+        response = self.post_comment(stars='')
+
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(Comment.objects.exists())

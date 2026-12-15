@@ -298,9 +298,9 @@ def post_delete(request, pk):
 @login_required
 def post_detail(request, pk):
     post = _own_post(request, pk)
-    comments = Comment.objects.filter(post=post).prefetch_related(
-        'replies__author__profile'
-    )
+    comments = Comment.objects.filter(post=post).select_related(
+        'user__profile'
+    ).prefetch_related('replies__author__profile')
     approved = comments.filter(approved=True).count()
 
     rating = post.reviews.aggregate(average=Avg('stars'), total=Count('pk'))

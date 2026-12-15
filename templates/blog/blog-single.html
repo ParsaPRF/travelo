@@ -147,9 +147,22 @@
                     <div class="comment_item">
                         <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
                             <div class="d-flex align-items-center gap-2">
+                                {% if comment.avatar_url %}
+                                <img class="comment_avatar comment_avatar_img" src="{{ comment.avatar_url }}" alt="">
+                                {% else %}
                                 <span class="comment_avatar"><i class="fa-regular fa-user"></i></span>
+                                {% endif %}
                                 <div>
-                                    <h4>{{ comment.name }}</h4>
+                                    <h4>
+                                        {{ comment.display_name }}
+                                        {% if comment.stars %}
+                                        <span class="comment_stars" title="{{ comment.display_name }} rated this {{ comment.stars }} out of 5">
+                                            {% for _ in '12345'|make_list %}
+                                            <i class="{% if forloop.counter <= comment.stars %}fa-solid{% else %}fa-regular{% endif %} fa-star" aria-hidden="true"></i>
+                                            {% endfor %}
+                                        </span>
+                                        {% endif %}
+                                    </h4>
                                     {% if comment.subject %}
                                     <div class="comment_subject">{{ comment.subject }}</div>
                                     {% endif %}
@@ -181,9 +194,25 @@
                     {% endfor %}
                 </section>
 
-                <section class="comment_form_area">
+                <section class="comment_form_area" id="leave-comment">
                     <h3 class="blog_section_title">Leave a comment</h3>
-                    <p class="text-muted small mb-4">Your comment shows up after it gets approved.</p>
+
+                    {% if user.is_authenticated %}
+                    <p class="comment_as">
+                        {% if user.profile.avatar %}
+                        <img class="comment_as_avatar" src="{{ user.profile.avatar.url }}" alt="">
+                        {% else %}
+                        <span class="comment_avatar comment_as_avatar"><i class="fa-regular fa-user"></i></span>
+                        {% endif %}
+                        <span>Commenting as <strong>{{ user.profile.display_name }}</strong>.
+                            Your name and picture come from your account.</span>
+                    </p>
+                    {% else %}
+                    <p class="text-muted small mb-4">
+                        A visitor's comment is kept after you confirm the email we send you,
+                        and then it waits for the author to approve it.
+                    </p>
+                    {% endif %}
 
                     {% if form.errors %}
                     <div class="alert alert-danger" role="alert">
@@ -197,24 +226,38 @@
                     </div>
                     {% endif %}
 
-                    <form action="{% url 'blog:single' pid=post.id %}" method="post" class="comment_form">
+                    <form action="{% url 'blog:single' pid=post.id %}#leave-comment" method="post" class="comment_form">
                         {% csrf_token %}
                         <div class="row g-3">
+                            {% if not user.is_authenticated %}
                             <div class="col-md-6">
                                 <label class="form-label" for="comment_name">Your name</label>
                                 <input type="text" class="form-control" id="comment_name" name="name"
-                                       value="{{ form.name.value|default:'' }}" placeholder="Ali">
+                                       value="{{ form.name.value|default:'' }}" placeholder="Ali" required>
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label" for="comment_email">Email</label>
                                 <input type="email" class="form-control" id="comment_email" name="email"
                                        value="{{ form.email.value|default:'' }}" placeholder="you@example.com" required>
                             </div>
+                            {% endif %}
+
                             <div class="col-12">
-                                <label class="form-label" for="comment_subject">Subject</label>
-                                <input type="text" class="form-control" id="comment_subject" name="subject"
-                                       value="{{ form.subject.value|default:'' }}" placeholder="Short subject">
+                                <span class="form-label d-block">Your rating</span>
+                                <fieldset class="star_picker comment_star_picker">
+                                    <legend class="visually-hidden">Stars</legend>
+                                    {% for value, label in star_choices reversed %}
+                                    <input type="radio" name="stars" value="{{ value }}"
+                                           id="comment-star-{{ value }}" required
+                                           {% if form.stars.value|stringformat:"s" == value|stringformat:"s" %}checked{% endif %}>
+                                    <label for="comment-star-{{ value }}" title="{{ label }}">
+                                        <i class="fa-solid fa-star" aria-hidden="true"></i>
+                                        <span class="visually-hidden">{{ label }}</span>
+                                    </label>
+                                    {% endfor %}
+                                </fieldset>
                             </div>
+
                             <div class="col-12">
                                 <label class="form-label" for="comment_message">Message</label>
                                 <textarea class="form-control" id="comment_message" name="message" rows="5"

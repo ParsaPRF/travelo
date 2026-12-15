@@ -1,3 +1,5 @@
+import secrets
+
 from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
@@ -10,6 +12,7 @@ from django.utils import timezone
 from django.utils.html import strip_tags
 from django.views.decorators.http import require_POST
 
+from blog.emails import send_comment_confirmation
 from blog.forms import CommentForm
 from blog.models import Comment, Post, PostLike, PostReview
 
@@ -96,19 +99,46 @@ def blog_single(request, pid):
         ))
 
     if request.method == 'POST':
-        form = CommentForm(request.POST, post=post)
+        form = CommentForm(request.POST, post=post, user=request.user)
         if form.is_valid():
             comment = form.save(commit=False)
             # the post comes from the url, not the form
             comment.post = post
-            if not comment.name or not comment.name.strip():
-                comment.name = 'unknown'
-            comment.save()
-            messages.success(request, 'Your comment was submitted and waits for approval.')
+            if request.user.is_authenticated:
+                # like a comment box on YouTube: the account is the identity,
+                # and the stars go straight into the post rating
+                comment.user = request.user
+                comment.name = comment.display_name
+                comment.email = request.user.email
+                comment.confirmed = True
+                comment.save()
+                if comment.stars:
+                    PostReview.objects.update_or_create(
+                        post=post, user=request.user,
+                        defaults={'stars': comment.stars},
+                    )
+                messages.success(
+                    request, 'Your comment is saved and waits for approval.',
+                )
+            else:
+                comment.confirmed = False
+                comment.confirm_token = secrets.token_urlsafe(32)
+                comment.save()
+                if send_comment_confirmation(request, comment):
+                    messages.success(
+                        request,
+                        'Almost done: open the link we mailed to {} to keep '
+                        'your comment.'.format(comment.email),
+                    )
+                else:
+                    messages.error(
+                        request,
+                        'We could not send the confirmation mail, please try again later.',
+                    )
             return redirect(post.get_absolute_url())
         messages.error(request, 'Your comment was not submitted, please check the form.')
     else:
-        form = CommentForm(post=post)
+        form = CommentForm(post=post, user=request.user)
 
     # count a view once per session so a refresh does not inflate the counter
     counted = request.session.get('counted_posts', [])
@@ -117,9 +147,9 @@ def blog_single(request, pid):
         counted.append(post.id)
         request.session['counted_posts'] = counted
 
-    comments = Comment.objects.filter(post=post, approved=True).prefetch_related(
-        'replies__author__profile'
-    )
+    comments = Comment.objects.filter(
+        post=post, approved=True, confirmed=True,
+    ).select_related('user__profile').prefetch_related('replies__author__profile')
 
     prev_post = published_posts().filter(
         created_date__lt=post.created_date
@@ -189,6 +219,21 @@ def post_review(request, pid):
     )
     messages.success(request, 'Thanks, your rating is saved.')
     return redirect(post.get_absolute_url() + '#feedback')
+
+
+def comment_confirm(request, token):
+    """The link in the mail: keep the comment, attach the account if it exists."""
+    comment = get_object_or_404(Comment, confirm_token=token)
+    if comment.confirmed:
+        messages.info(request, 'That comment is already confirmed.')
+        return redirect(comment.post.get_absolute_url())
+
+    comment.confirm()
+    messages.success(
+        request,
+        'Thanks, your comment is kept and waits for the author to approve it.',
+    )
+    return redirect(comment.post.get_absolute_url() + '#comments')
 
 
 def blog_category(request, cat_name):

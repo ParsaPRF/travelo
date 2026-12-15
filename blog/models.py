@@ -6,6 +6,10 @@ from django.utils import timezone
 from taggit.managers import TaggableManager
 
 
+# the star scale, used by a comment and by the review it becomes
+STAR_CHOICES = ((1, '1 star'), (2, '2 stars'), (3, '3 stars'), (4, '4 stars'), (5, '5 stars'))
+
+
 class Category(models.Model):
     """A theme, with the countries of that theme under it.
 
@@ -101,11 +105,35 @@ class Post(models.Model):
 
 
 class Comment(models.Model):
+    """A comment on a post.
+
+    A signed in reader only writes the text: the name and the face come from
+    the account (``user``). A visitor types a name and an email, and that
+    comment is held back until the link in the confirmation mail is opened -
+    which also proves the address, so if it belongs to an account the comment
+    is attached to it and that account's name is the one shown.
+
+    Every comment carries the stars its author gave the post, and the reader
+    sees them next to the name.
+    """
+
     post = models.ForeignKey(Post, on_delete=models.CASCADE)
-    name = models.CharField(max_length=255)
-    email = models.EmailField()
+    user = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='comments',
+    )
+    name = models.CharField(max_length=255, blank=True)
+    email = models.EmailField(blank=True)
     subject = models.CharField(max_length=255, blank=True)
     message = models.TextField()
+    stars = models.PositiveSmallIntegerField(null=True, blank=True, choices=STAR_CHOICES)
+    # signed in comments are confirmed by definition; old rows are already shown
+    confirmed = models.BooleanField(default=True)
+    confirm_token = models.CharField(max_length=64, blank=True, db_index=True)
+    confirmed_date = models.DateTimeField(null=True, blank=True)
     approved = models.BooleanField(default=False)
     created_date = models.DateTimeField(auto_now_add=True)
     updated_date = models.DateTimeField(auto_now=True)
@@ -114,7 +142,40 @@ class Comment(models.Model):
         ordering = ['-created_date']
 
     def __str__(self):
-        return '{} on {}'.format(self.name, self.post.title)
+        return '{} on {}'.format(self.display_name, self.post.title)
+
+    @property
+    def display_name(self):
+        if self.user_id:
+            profile = getattr(self.user, 'profile', None)
+            return profile.display_name if profile else (
+                self.user.get_full_name() or self.user.username
+            )
+        return self.name or 'unknown'
+
+    @property
+    def avatar_url(self):
+        if self.user_id:
+            profile = getattr(self.user, 'profile', None)
+            if profile and profile.avatar:
+                return profile.avatar.url
+        return ''
+
+    def confirm(self):
+        """The address answered: show the comment and attach a real account."""
+        self.confirmed = True
+        self.confirmed_date = timezone.now()
+        if not self.user_id and self.email:
+            owner = User.objects.filter(email__iexact=self.email).first()
+            if owner:
+                self.user = owner
+                self.name = self.display_name
+        self.save(update_fields=['confirmed', 'confirmed_date', 'user', 'name'])
+        if self.user_id and self.stars:
+            PostReview.objects.update_or_create(
+                post=self.post, user=self.user, defaults={'stars': self.stars},
+            )
+        return self
 
 
 class CommentReply(models.Model):
@@ -153,7 +214,7 @@ class PostLike(models.Model):
 class PostReview(models.Model):
     """The stars a reader gives a post: one review per person, 1 to 5."""
 
-    STARS = ((1, '1 star'), (2, '2 stars'), (3, '3 stars'), (4, '4 stars'), (5, '5 stars'))
+    STARS = STAR_CHOICES
 
     post = models.ForeignKey(Post, on_delete=models.CASCADE, related_name='reviews')
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='post_reviews')

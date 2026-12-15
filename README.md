@@ -61,6 +61,20 @@ The cover photos are copied from `statics/img/blog/` into `media/blog/` by the
 command. Those files come from Wikimedia Commons, the source page and the licence
 of each one is listed in `statics/img/blog/CREDITS.json`.
 
+## Comments
+
+A signed in reader gets a YouTube style box: only the text and the stars, with
+"Commenting as <name>" and the account picture - the name and the address come
+from the account, never from a field. A visitor still types a name and an email,
+and the comment is held back until the link in the confirmation mail is opened;
+if that email belongs to an account the comment is attached to it and shows the
+account's name (and its face) instead of the typed one.
+
+Everybody rates the post while commenting: the stars sit next to the comment in
+the list, and for an account they also count towards the post rating. Nothing
+appears on the blog until the author approves it in the dashboard, which shows a
+comment that still waits for its email with a "waits for the email" badge.
+
 ## Likes and stars
 
 Every post has a heart and a 1-to-5 star rating, both stored per account: one
