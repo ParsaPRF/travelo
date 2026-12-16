@@ -363,6 +363,65 @@ class PostWritingTests(DashboardTestCase):
         self.assertEqual(list(post.category.all()), [category])
         self.assertEqual(sorted(tag.name for tag in post.tags.all()), ['food', 'slow'])
 
+    def test_the_tag_box_shows_the_saved_tags(self):
+        self.login()
+        self.post.tags.add('slow', 'food')
+
+        response = self.client.get(
+            reverse('dashboard:post_edit', args=[self.post.pk])
+        )
+
+        self.assertContains(response, 'data-tagbox')
+        self.assertContains(response, 'data-tag="slow"')
+        self.assertContains(response, 'data-tag="food"')
+        # the real field is hidden and carries the tags for the server
+        self.assertContains(response, 'name="tags"')
+        self.assertContains(response, 'value="slow, food"')
+
+    def test_a_new_post_starts_with_an_empty_tag_box(self):
+        self.login()
+
+        response = self.client.get(reverse('dashboard:post_create'))
+
+        self.assertContains(response, 'data-tagbox')
+        self.assertNotContains(response, 'data-tag="')
+
+    def test_the_form_hands_the_box_plain_tag_names(self):
+        self.login()
+        self.post.tags.add('slow', 'food')
+
+        form = self.client.get(
+            reverse('dashboard:post_edit', args=[self.post.pk])
+        ).context['form']
+
+        self.assertEqual(sorted(form.tag_names()), ['food', 'slow'])
+        self.assertEqual(form.tags_csv(), 'slow, food')
+
+    def test_a_tag_with_a_space_stays_one_tag(self):
+        self.login()
+
+        self.client.post(
+            reverse('dashboard:post_create'),
+            self.post_data(status='on', tags='red sea, food, RED SEA'),
+        )
+
+        post = Post.objects.get(title='A new place')
+        self.assertEqual(
+            sorted(tag.name for tag in post.tags.all()), ['food', 'red sea']
+        )
+
+    def test_the_typed_tags_survive_another_field_error(self):
+        self.login()
+
+        response = self.client.post(
+            reverse('dashboard:post_create'),
+            self.post_data(tags='slow, food', title=''),
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context['form'].tag_names(), ['slow', 'food'])
+        self.assertContains(response, 'data-tag="slow"')
+
     def test_editing_keeps_the_original_publish_date(self):
         self.login()
         original = self.post.published_date

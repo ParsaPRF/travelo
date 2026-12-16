@@ -187,6 +187,38 @@ class PostForm(forms.ModelForm):
             self.initial['publish_at'] = stored
         self.category_groups = category_groups()
 
+    def tag_names(self):
+        """The tags as plain names: the chip box keeps the real field hidden."""
+        if self.is_bound:
+            raw = self.data.get(self.add_prefix('tags')) or ''
+            names = str(raw).split(',')
+        else:
+            # an edit brings a list of Tag objects, a new post brings nothing
+            value = self['tags'].value() or []
+            names = [getattr(tag, 'name', tag) for tag in value]
+        return [str(name).strip() for name in names if str(name).strip()]
+
+    def tags_csv(self):
+        """The hidden field's value: the tags the way taggit reads them back."""
+        return ', '.join(self.tag_names())
+
+    def clean_tags(self):
+        """'Red Sea' and 'red sea' are one tag, the way the box treats them."""
+        # keep the order they were typed in, taggit's parse sorts them
+        names = self.tag_names() if self.is_bound else (
+            self.cleaned_data.get('tags') or []
+        )
+        seen = set()
+        kept = []
+        for name in names:
+            name = str(name).strip()
+            key = name.casefold()
+            if not name or key in seen:
+                continue
+            seen.add(key)
+            kept.append(name)
+        return kept
+
     def clean_image(self):
         """Only a real picture, in one of the four formats the site shows."""
         image = self.cleaned_data.get('image')

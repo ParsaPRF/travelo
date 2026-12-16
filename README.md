@@ -118,7 +118,11 @@ Every account has a `/dashboard/` area, linked from the user menu in the header:
   confirmation page).
 - **Writing a post**: a cover image by drag and drop (JPEG, PNG, WebP or GIF,
   up to 5 MB - checked again on the server, a renamed PDF is refused), the
-  categories grouped by theme, and two switches on top of "Published":
+  categories grouped by theme, and a tag box like the one on YouTube: type a
+  tag, press Enter, and it becomes a chip with an x to drop it (Backspace on an
+  empty field drops the last one, a pasted "Isfahan, food" arrives as two chips,
+  and "Red Sea" twice in different case is one tag), and two switches on top of
+  "Published":
   **Private** keeps the post live but only for its author (everybody else gets a
   404), and **Publish at** schedules it - a future date keeps it off the blog
   until that minute, the dashboard shows it under Scheduled.

@@ -90,9 +90,36 @@
         </div>
 
         <div class="dash_field">
-            <label class="dash_label" for="{{ form.tags.id_for_label }}">Tags</label>
-            {{ form.tags }}
-            <p class="dash_help">Separate tags with a comma: Isfahan, food, budget.</p>
+            <label class="dash_label" for="{{ form.tags.id_for_label }}-entry">Tags</label>
+            {# like the YouTube tag box: type a tag, press Enter, remove it with the x #}
+            <div class="dash_tagbox" data-tagbox>
+                <div class="dash_taglist" data-taglist role="list">
+                    {% for name in form.tag_names %}
+                    <span class="dash_tag" role="listitem" data-tag="{{ name }}">
+                        <span class="dash_tag_text">{{ name }}</span>
+                        <button type="button" class="dash_tag_remove" data-tag-remove
+                                aria-label="Remove the tag {{ name }}">
+                            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                        </button>
+                    </span>
+                    {% endfor %}
+                    <input type="text" class="dash_tagfield" data-tag-input
+                           id="{{ form.tags.id_for_label }}-entry"
+                           placeholder="Type a tag and press Enter"
+                           aria-label="Add a tag" autocomplete="off">
+                </div>
+                <input type="hidden" name="{{ form.tags.html_name }}"
+                       id="{{ form.tags.id_for_label }}"
+                       value="{{ form.tags_csv }}" data-tag-value>
+            </div>
+            <noscript>
+                <input type="text" class="dash_input" name="{{ form.tags.html_name }}"
+                       value="{{ form.tags_csv }}" placeholder="tag one, tag two">
+            </noscript>
+            <p class="dash_help">
+                Type a tag and press Enter, and remove one with the × beside it.
+                Pasting “Isfahan, food” adds both.
+            </p>
         </div>
 
         <div class="dash_field">
@@ -222,6 +249,122 @@
     preview.hidden = true;
     drop.hidden = false;
   });
+})();
+
+// Tags: type one, press Enter, and it sits in the box as a chip with an x.
+(function () {
+  var box = document.querySelector('[data-tagbox]');
+  if (!box) return;
+  var list = box.querySelector('[data-taglist]');
+  var field = box.querySelector('[data-tag-input]');
+  var hidden = box.querySelector('[data-tag-value]');
+
+  function chips() {
+    return Array.prototype.slice.call(list.querySelectorAll('[data-tag]'));
+  }
+
+  function names() {
+    return chips().map(function (chip) {
+      return chip.getAttribute('data-tag');
+    });
+  }
+
+  // the form only ever posts the hidden field, so keep it in step with the chips
+  function sync() {
+    hidden.value = names().join(', ');
+  }
+
+  function removeChip(chip) {
+    chip.remove();
+    sync();
+    field.focus();
+  }
+
+  function makeChip(name) {
+    var chip = document.createElement('span');
+    chip.className = 'dash_tag';
+    chip.setAttribute('role', 'listitem');
+    chip.setAttribute('data-tag', name);
+
+    var text = document.createElement('span');
+    text.className = 'dash_tag_text';
+    text.textContent = name;
+
+    var remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'dash_tag_remove';
+    remove.setAttribute('data-tag-remove', '');
+    remove.setAttribute('aria-label', 'Remove the tag ' + name);
+    remove.innerHTML = '<i class="fa-solid fa-xmark" aria-hidden="true"></i>';
+    remove.addEventListener('click', function () { removeChip(chip); });
+
+    chip.appendChild(text);
+    chip.appendChild(remove);
+    return chip;
+  }
+
+  function add(rawNames) {
+    rawNames.forEach(function (raw) {
+      var name = String(raw).replace(/\s+/g, ' ').trim();
+      if (!name) return;
+      var known = names().some(function (other) {
+        return other.toLowerCase() === name.toLowerCase();
+      });
+      if (known) return;
+      list.insertBefore(makeChip(name), field);
+    });
+    sync();
+  }
+
+  field.addEventListener('keydown', function (event) {
+    // a Persian keyboard composes a letter first; Enter there means "pick a word"
+    if (event.isComposing) return;
+    if (event.key === 'Enter' || event.key === ',') {
+      event.preventDefault();
+      add([field.value]);
+      field.value = '';
+    } else if (event.key === 'Backspace' && !field.value) {
+      var last = chips().pop();
+      if (last) removeChip(last);
+    }
+  });
+
+  // a pasted "Isfahan, food" turns into two chips as it lands in the box
+  field.addEventListener('input', function () {
+    if (field.value.indexOf(',') === -1) return;
+    var parts = field.value.split(',');
+    field.value = parts.pop().replace(/^\s+/, '');
+    add(parts);
+  });
+
+  field.addEventListener('blur', function () {
+    if (!field.value.trim()) return;
+    add([field.value]);
+    field.value = '';
+  });
+
+  var form = box.closest('form');
+  if (form) {
+    form.addEventListener('submit', function () {
+      // a tag still in the text field is a tag too
+      if (!field.value.trim()) return;
+      add([field.value]);
+      field.value = '';
+    });
+  }
+
+  // the chips that came from the server answer to the same remove button
+  chips().forEach(function (chip) {
+    var remove = chip.querySelector('[data-tag-remove]');
+    if (remove) remove.addEventListener('click', function () { removeChip(chip); });
+  });
+
+  // clicking the empty space beside the chips starts typing again
+  box.addEventListener('click', function (event) {
+    if (event.target === box || event.target === list) field.focus();
+  });
+
+  sync();
 })();
 </script>
 {% endblock %}

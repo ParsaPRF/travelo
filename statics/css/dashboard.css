@@ -551,6 +551,86 @@
   font-size: 12px;
   color: #8b97a3; }
 
+/* ---------- tag chips (the YouTube style box) ---------- */
+.dash_form .dash_tagbox {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  min-height: 46px;
+  padding: 8px 10px;
+  border: 1px solid #dfe7ef;
+  border-radius: 9px;
+  background: #fff;
+  cursor: text;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease; }
+
+.dash_form .dash_tagbox:focus-within {
+  border-color: var(--dash-teal);
+  box-shadow: 0 0 0 3px rgba(30, 198, 182, 0.14); }
+
+.dash_taglist {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  flex: 1 1 auto;
+  min-width: 0; }
+
+.dash_tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 5px 6px 5px 11px;
+  border-radius: 999px;
+  background: #eef4fb;
+  color: var(--dash-navy);
+  font-size: 12.5px;
+  line-height: 1.35; }
+
+.dash_tag_text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap; }
+
+.dash_tag_remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #7a838b;
+  font-size: 11px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease; }
+
+.dash_tag_remove:hover,
+.dash_tag_remove:focus-visible {
+  background: rgba(229, 72, 77, 0.12);
+  color: var(--dash-danger);
+  outline: none; }
+
+.dash_form .dash_tagbox .dash_tagfield {
+  flex: 1 1 160px;
+  min-width: 120px;
+  width: auto;
+  padding: 6px 4px;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  font-size: 13.5px; }
+
+.dash_form .dash_tagbox .dash_tagfield:focus {
+  border: 0;
+  box-shadow: none; }
+
 .dash_alert {
   border-radius: 10px;
   padding: 13px 16px;
