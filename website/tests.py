@@ -7,6 +7,7 @@ from unittest import mock
 
 from PIL import Image
 
+from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.management import call_command
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -427,6 +428,39 @@ class SeedCommunityCommandTests(TestCase):
         user.refresh_from_db()
         user.profile.refresh_from_db()
         self.assertEqual(user.profile.avatar.name, 'avatars/neda-own.png')
+
+    def test_the_shipped_face_wins_over_the_initials(self):
+        source = Path(settings.BASE_DIR) / 'media' / 'avatars' / 'neda.jpg'
+        if not source.exists():
+            self.skipTest('the repository ships no faces')
+        target = Path(self.media) / 'avatars'
+        target.mkdir(parents=True, exist_ok=True)
+        shutil.copy(source, target / 'neda.jpg')
+
+        self.run_seed()
+
+        user = User.objects.get(username='neda')
+        self.assertEqual(user.profile.avatar.name, 'avatars/neda.jpg')
+        self.assertTrue((Path(self.media) / user.profile.avatar.name).exists())
+
+    def test_the_old_demo_accounts_get_the_face_too(self):
+        for name in ('mamad', 'sara', 'admin'):
+            source = Path(settings.BASE_DIR) / 'media' / 'avatars' / '{}.jpg'.format(name)
+            if not source.exists():
+                self.skipTest('the repository ships no faces')
+            target = Path(self.media) / 'avatars'
+            target.mkdir(parents=True, exist_ok=True)
+            shutil.copy(source, target / '{}.jpg'.format(name))
+            User.objects.create_user(name, '{}@example.com'.format(name), 'ownpass')
+
+        self.run_seed()
+
+        for name in ('mamad', 'sara', 'admin'):
+            with self.subTest(name=name):
+                self.assertEqual(
+                    User.objects.get(username=name).profile.avatar.name,
+                    'avatars/{}.jpg'.format(name),
+                )
 
     def test_running_it_twice_changes_nothing(self):
         self.run_seed()

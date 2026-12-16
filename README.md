@@ -68,10 +68,16 @@ python manage.py seed_community
 ```
 
 It creates `neda`, `kian`, `omid`, `leila`, `arash`, `mina` and `sahar`, all
-with password `1234`, a filled profile and a drawn profile picture: the initials
-on a two-colour gradient, generated with Pillow into `media/avatars/` (one
-colour per username, so it is the same picture on every run and the same on
-every machine). A picture somebody uploaded by hand is never replaced. Some of them write (three stories for
+with password `1234`, a filled profile and a face. The faces ship in the
+repository (`media/avatars/*.jpg`, portrait placeholders from
+[pravatar.cc](https://pravatar.cc), which publishes them as CC0 - no permission
+or attribution needed), so a clone and the live site show the same people; the
+command also gives `mamad`, `sara` and `admin` one of them.
+
+For anybody without a shipped photo the command draws the initials instead: two
+colours taken from the username, a few soft circles, saved with Pillow into
+`media/avatars/initials/`, so it is the same picture on every run. A picture
+somebody uploaded by hand is never replaced. Some of them write (three stories for
 `neda`, two for `kian`, one for `omid` and `sahar`, none for the readers),
 `neda` has several followers, `arash` has none and follows nobody, and every
 story is published, public and has a cover, a category and tags. A few carry

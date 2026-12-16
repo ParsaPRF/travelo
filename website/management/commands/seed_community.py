@@ -42,6 +42,12 @@ AVATAR_PALETTES = [
     ('#FF8C42', '#A33E00'),
 ]
 
+# the faces shipped in the repository for the demo people (media/avatars/<name>.jpg)
+# come from pravatar.cc, whose library is CC0: no permission, no attribution
+# needed, and they are what a clone should show instead of drawn initials
+FACE_SUFFIXES = ('.jpg', '.jpeg', '.png', '.webp')
+INITIALS_DIR = 'avatars/initials'
+
 # the bold sans to draw the initials with; the last resort is Pillow's own font
 AVATAR_FONTS = [
     '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',
@@ -118,6 +124,10 @@ PEOPLE = [
         'website': '',
     },
 ]
+
+# the people seed_demo already made: they get a shipped face as well, but only
+# if they have no picture of their own
+EXTRA_PEOPLE = ['mamad', 'sara', 'admin']
 
 # who follows whom; the ones missing here follow nobody, and being missing from
 # everybody's list is how a person ends up with zero followers
@@ -447,25 +457,55 @@ class Command(BaseCommand):
             user = User.objects.filter(username=username).first()
             if user is not None:
                 users[username] = user
+
+        # and the three demo accounts get the face that ships next to theirs
+        for username in EXTRA_PEOPLE:
+            user = users.get(username)
+            if user is not None:
+                self.make_avatar(user)
         return users
 
-    def make_avatar(self, user, person):
-        """Draw the initials avatar once, and never replace a real picture."""
+    def make_avatar(self, user, person=None):
+        """Give the person a face: the shipped photo if there is one, else initials.
+
+        A picture uploaded by hand is never touched - only files this command is
+        allowed to own (the shipped faces and the drawn initials) are replaced.
+        """
         profile = user.profile
-        name = 'avatars/{}.png'.format(user.username)
-        # somebody uploaded a picture of their own: leave it alone
-        if profile.avatar and profile.avatar.name != name:
+        face = self.shipped_face(user.username)
+        initials = '{}/{}.png'.format(INITIALS_DIR, user.username)
+        ours = {initials}
+        if face:
+            ours.add(face)
+        if profile.avatar and profile.avatar.name not in ours:
             return
-        target = Path(settings.MEDIA_ROOT) / name
+        if face:
+            if profile.avatar.name != face:
+                profile.avatar.name = face
+                profile.save(update_fields=['avatar'])
+                self.stdout.write('face for {} set'.format(user.username))
+            return
+
+        target = Path(settings.MEDIA_ROOT) / initials
         if not target.exists():
             target.parent.mkdir(parents=True, exist_ok=True)
-            draw_avatar(
-                user.username, person['first'], person['last']
-            ).save(target, 'PNG', optimize=True)
+            first = (person or {}).get('first') or user.first_name or user.username
+            last = (person or {}).get('last') or user.last_name
+            draw_avatar(user.username, first, last).save(
+                target, 'PNG', optimize=True
+            )
             self.stdout.write('avatar for {} drawn'.format(user.username))
-        if profile.avatar.name != name:
-            profile.avatar.name = name
+        if profile.avatar.name != initials:
+            profile.avatar.name = initials
             profile.save(update_fields=['avatar'])
+
+    def shipped_face(self, username):
+        """media/avatars/<username>.jpg, if the repository ships one."""
+        for suffix in FACE_SUFFIXES:
+            name = 'avatars/{}{}'.format(username, suffix)
+            if (Path(settings.MEDIA_ROOT) / name).exists():
+                return name
+        return ''
 
     def make_follows(self):
         for follower_name, following_names in FOLLOWS.items():

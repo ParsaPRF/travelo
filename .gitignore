@@ -26,6 +26,10 @@ static/
 media/*
 !media/blog/
 !media/blog/*
+# the faces the demo people use: CC0 placeholders, small, and the demo is only
+# convincing when a clone has them too
+!media/avatars/
+!media/avatars/*
 
 # cPanel / Passenger touch tmp/restart.txt to reload the app
 tmp/
