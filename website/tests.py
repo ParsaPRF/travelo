@@ -1,4 +1,5 @@
 import io
+import shutil
 import tempfile
 from datetime import timedelta
 from unittest import mock
@@ -10,7 +11,8 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from blog.models import Category, Comment, Post
+from accounts.models import Follow
+from blog.models import Category, Comment, Post, PostLike, PostReview
 from website.management.commands.seed_demo import POSTS
 from website.models import Contact, Newsletter, Testimonial
 from website.social import SOCIAL_LINKS
@@ -305,6 +307,109 @@ class SeedDemoCommandTests(TestCase):
             with self.subTest(post=post.title):
                 self.assertTrue(post.image)
                 self.assertTrue(post.image.storage.exists(post.image.name))
+
+class SeedCommunityCommandTests(TestCase):
+    """A wider cast of demo people: writers, readers, follows and little islands."""
+
+    def setUp(self):
+        # the covers are copied into media, keep that inside a temp folder
+        self.media = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.media, True)
+        self.media_override = override_settings(MEDIA_ROOT=self.media)
+        self.media_override.enable()
+        self.addCleanup(self.media_override.disable)
+
+    def run_seed(self):
+        call_command(
+            'seed_community', stdout=io.StringIO(), stderr=io.StringIO()
+        )
+
+    def test_it_adds_people_with_a_filled_profile(self):
+        self.run_seed()
+
+        for name in (
+            'neda', 'kian', 'omid', 'leila', 'arash', 'mina', 'sahar',
+        ):
+            with self.subTest(name=name):
+                user = User.objects.get(username=name)
+                self.assertTrue(user.profile.bio)
+                self.assertTrue(user.profile.location)
+        self.assertTrue(User.objects.get(username='neda').check_password('1234'))
+
+    def test_some_people_have_followers_and_some_have_none(self):
+        self.run_seed()
+
+        neda = User.objects.get(username='neda')
+        arash = User.objects.get(username='arash')
+        mina = User.objects.get(username='mina')
+
+        self.assertGreater(neda.followers.count(), 0)
+        # an island: nobody follows him and he follows nobody
+        self.assertEqual(arash.followers.count(), 0)
+        self.assertEqual(arash.following.count(), 0)
+        # a pure reader: follows others, has no followers
+        self.assertGreater(mina.following.count(), 0)
+        self.assertEqual(mina.followers.count(), 0)
+
+    def test_the_stories_are_public_and_look_finished(self):
+        self.run_seed()
+
+        self.assertEqual(Post.objects.filter(author__username='neda').count(), 3)
+        for post in Post.objects.all():
+            with self.subTest(post=post.title):
+                self.assertTrue(post.status)
+                self.assertFalse(post.is_private)
+                self.assertIsNotNone(post.published_date)
+                self.assertLessEqual(post.published_date, timezone.now())
+                self.assertTrue(post.category.exists())
+                self.assertGreater(post.tags.count(), 0)
+                self.assertTrue(post.image)
+                self.assertTrue(post.image.storage.exists(post.image.name))
+
+    def test_a_reader_can_be_a_person_without_posts(self):
+        self.run_seed()
+
+        mina = User.objects.get(username='mina')
+
+        self.assertFalse(Post.objects.filter(author=mina).exists())
+        self.assertTrue(mina.profile.bio)
+
+    def test_some_stories_carry_hearts_and_stars_and_some_do_not(self):
+        self.run_seed()
+
+        self.assertTrue(PostLike.objects.exists())
+        self.assertTrue(PostReview.objects.exists())
+        quiet = Post.objects.filter(title='What living in Zurich really costs').get()
+        self.assertFalse(quiet.likes.exists())
+        self.assertFalse(quiet.reviews.exists())
+
+    def test_running_it_twice_changes_nothing(self):
+        self.run_seed()
+        first = (
+            User.objects.count(), Post.objects.count(), Follow.objects.count(),
+            PostLike.objects.count(), PostReview.objects.count(),
+        )
+
+        self.run_seed()
+
+        self.assertEqual(first, (
+            User.objects.count(), Post.objects.count(), Follow.objects.count(),
+            PostLike.objects.count(), PostReview.objects.count(),
+        ))
+
+    def test_an_existing_person_is_not_rewritten(self):
+        mamad = User.objects.create_user('mamad', 'mamad@example.com', 'ownpass')
+        mamad.profile.bio = 'my own words'
+        mamad.profile.save()
+
+        self.run_seed()
+
+        mamad.refresh_from_db()
+        mamad.profile.refresh_from_db()
+        self.assertEqual(mamad.profile.bio, 'my own words')
+        self.assertTrue(mamad.check_password('ownpass'))
+        self.assertFalse(Post.objects.filter(author=mamad).exists())
+
 
 class TestimonialTests(TestCase):
     """The home page carousel shows quotes written by real accounts."""

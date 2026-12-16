@@ -57,6 +57,25 @@ Accounts it creates (all with the same demo password, this is not a real site):
 | `mamad` | `1234`   | normal author         |
 | `sara`  | `1234`   | normal author         |
 
+A second command widens the cast without touching the first one: seven more
+people (writers, readers, a couple of islands with no followers at all), nine
+stories spread over the countries and themes, and a small follow graph between
+them. It never deletes or rewrites a row, so it is safe to run on a live site
+and safe to run twice:
+
+```bash
+python manage.py seed_community
+```
+
+It creates `neda`, `kian`, `omid`, `leila`, `arash`, `mina` and `sahar`, all
+with password `1234` and a filled profile. Some of them write (three stories for
+`neda`, two for `kian`, one for `omid` and `sahar`, none for the readers),
+`neda` has several followers, `arash` has none and follows nobody, and every
+story is published, public and has a cover, a category and tags. A few carry
+hearts and stars, one is deliberately quiet, which is what makes the lists look
+real. It also makes `mamad` and `sara` followable, so their profile pages stop
+looking like dead ends.
+
 The cover photos are copied from `statics/img/blog/` into `media/blog/` by the
 command. Those files come from Wikimedia Commons, the source page and the licence
 of each one is listed in `statics/img/blog/CREDITS.json`.
