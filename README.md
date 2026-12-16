@@ -68,7 +68,10 @@ python manage.py seed_community
 ```
 
 It creates `neda`, `kian`, `omid`, `leila`, `arash`, `mina` and `sahar`, all
-with password `1234` and a filled profile. Some of them write (three stories for
+with password `1234`, a filled profile and a drawn profile picture: the initials
+on a two-colour gradient, generated with Pillow into `media/avatars/` (one
+colour per username, so it is the same picture on every run and the same on
+every machine). A picture somebody uploaded by hand is never replaced. Some of them write (three stories for
 `neda`, two for `kian`, one for `omid` and `sahar`, none for the readers),
 `neda` has several followers, `arash` has none and follows nobody, and every
 story is published, public and has a cover, a category and tags. A few carry

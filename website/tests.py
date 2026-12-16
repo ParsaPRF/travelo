@@ -2,7 +2,10 @@ import io
 import shutil
 import tempfile
 from datetime import timedelta
+from pathlib import Path
 from unittest import mock
+
+from PIL import Image
 
 from django.contrib.auth.models import User
 from django.core.management import call_command
@@ -382,6 +385,48 @@ class SeedCommunityCommandTests(TestCase):
         quiet = Post.objects.filter(title='What living in Zurich really costs').get()
         self.assertFalse(quiet.likes.exists())
         self.assertFalse(quiet.reviews.exists())
+
+    def test_every_person_gets_a_drawn_avatar(self):
+        self.run_seed()
+
+        for name in ('neda', 'kian', 'omid', 'leila', 'arash', 'mina', 'sahar'):
+            with self.subTest(name=name):
+                user = User.objects.get(username=name)
+                self.assertTrue(user.profile.avatar)
+                path = Path(user.profile.avatar.path)
+                self.assertTrue(path.exists())
+                with Image.open(path) as picture:
+                    self.assertEqual(picture.size, (512, 512))
+                    self.assertEqual(picture.format, 'PNG')
+
+    def test_the_avatar_of_a_person_is_their_own_colour(self):
+        self.run_seed()
+
+        first = Path(User.objects.get(username='neda').profile.avatar.path)
+        second = Path(User.objects.get(username='kian').profile.avatar.path)
+
+        self.assertNotEqual(first.read_bytes(), second.read_bytes())
+
+    def test_an_avatar_is_drawn_once(self):
+        self.run_seed()
+        path = Path(User.objects.get(username='neda').profile.avatar.path)
+        before = path.read_bytes()
+
+        self.run_seed()
+
+        self.assertEqual(before, path.read_bytes())
+
+    def test_a_picture_somebody_uploaded_is_not_replaced(self):
+        user = User.objects.create_user('neda', 'neda@example.com', 'ownpass')
+        user.profile.bio = 'mine'
+        user.profile.avatar.name = 'avatars/neda-own.png'
+        user.profile.save()
+
+        self.run_seed()
+
+        user.refresh_from_db()
+        user.profile.refresh_from_db()
+        self.assertEqual(user.profile.avatar.name, 'avatars/neda-own.png')
 
     def test_running_it_twice_changes_nothing(self):
         self.run_seed()

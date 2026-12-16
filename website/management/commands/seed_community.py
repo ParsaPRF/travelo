@@ -9,6 +9,7 @@ Nothing is deleted and nothing that exists is overwritten: every row is created
 once, so running the command again is a no-op. The password of every demo
 account is `1234`, like the accounts `seed_demo` makes.
 """
+import random
 from datetime import timedelta
 from pathlib import Path
 
@@ -17,11 +18,38 @@ from django.contrib.auth.models import User
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 
+from PIL import Image, ImageDraw, ImageFont
+
 from accounts.models import Follow
 from blog.models import Category, Post, PostLike, PostReview
 
 # the demo password, short on purpose: these accounts are furniture, not people
 DEMO_PASSWORD = '1234'
+
+# face-less demo faces: a colour pair, a soft pattern and the initials, drawn
+# locally so the site does not have to serve a stock photo of a stranger
+AVATAR_SIZE = 512
+AVATAR_PALETTES = [
+    ('#1EC6B6', '#0E7C74'),
+    ('#FF6B6B', '#C0392B'),
+    ('#4E6BFF', '#22318A'),
+    ('#F7B32B', '#B06D00'),
+    ('#9B5DE5', '#4B1E8C'),
+    ('#2A9D8F', '#0B4F52'),
+    ('#F15BB5', '#8E1D64'),
+    ('#00BBF9', '#035E8A'),
+    ('#8AC926', '#3F6B0B'),
+    ('#FF8C42', '#A33E00'),
+]
+
+# the bold sans to draw the initials with; the last resort is Pillow's own font
+AVATAR_FONTS = [
+    '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',
+    '/usr/share/fonts/TTF/DejaVuSans-Bold.ttf',
+    '/usr/share/fonts/noto/NotoSans-Bold.ttf',
+    '/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf',
+    '/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf',
+]
 
 # avatars stay empty on purpose: the profile page draws the initials instead
 PEOPLE = [
@@ -310,6 +338,57 @@ STORIES = [
 ]
 
 
+def avatar_font(size):
+    """A bold font for the initials, whatever this machine happens to have."""
+    for path in AVATAR_FONTS:
+        if Path(path).exists():
+            return ImageFont.truetype(path, size)
+    local = Path.home() / '.local' / 'share' / 'fonts'
+    if local.exists():
+        for found in sorted(local.rglob('*Bold*.ttf')):
+            return ImageFont.truetype(str(found), size)
+    try:
+        return ImageFont.load_default(size=size)
+    except TypeError:  # older Pillow has no sized default font
+        return ImageFont.load_default()
+
+
+def draw_avatar(username, first, last):
+    """A square PNG: two colours, a few soft circles and the initials."""
+    rng = random.Random(username)
+    start, end = AVATAR_PALETTES[sum(username.encode()) % len(AVATAR_PALETTES)]
+    image = Image.new('RGB', (AVATAR_SIZE, AVATAR_SIZE), start)
+    draw = ImageDraw.Draw(image, 'RGBA')
+
+    # a vertical gradient, then a light and a dark circle to break the flatness
+    for y in range(AVATAR_SIZE):
+        mix = y / (AVATAR_SIZE - 1)
+        colour = tuple(
+            round(int(start[i:i + 2], 16) * (1 - mix) + int(end[i:i + 2], 16) * mix)
+            for i in (1, 3, 5)
+        )
+        draw.line([(0, y), (AVATAR_SIZE, y)], fill=colour)
+
+    for _ in range(3):
+        radius = rng.randint(AVATAR_SIZE // 6, AVATAR_SIZE // 2)
+        x = rng.randint(-radius, AVATAR_SIZE)
+        y = rng.randint(-radius, AVATAR_SIZE)
+        light = rng.random() > 0.45
+        draw.ellipse(
+            [x, y, x + radius, y + radius],
+            fill=(255, 255, 255, 26) if light else (0, 0, 0, 18),
+        )
+
+    initials = '{}{}'.format((first or username)[:1], (last or '')[:1]).upper()
+    font = avatar_font(AVATAR_SIZE // 3)
+    box = draw.textbbox((0, 0), initials, font=font)
+    width, height = box[2] - box[0], box[3] - box[1]
+    position = ((AVATAR_SIZE - width) / 2 - box[0], (AVATAR_SIZE - height) / 2 - box[1])
+    draw.text((position[0] + 3, position[1] + 3), initials, font=font, fill=(0, 0, 0, 55))
+    draw.text(position, initials, font=font, fill=(255, 255, 255, 240))
+    return image
+
+
 def body_html(story):
     """Two paragraphs and the honest tip, in the shape the summernote editor makes."""
     parts = ['<p>{}</p>'.format(paragraph) for paragraph in story['body']]
@@ -360,6 +439,7 @@ class Command(BaseCommand):
                 changed = True
             if changed:
                 self.stdout.write('profile of {} filled'.format(person['username']))
+            self.make_avatar(user, person)
             users[person['username']] = user
 
         # the writers the first demo created can be followed too
@@ -368,6 +448,24 @@ class Command(BaseCommand):
             if user is not None:
                 users[username] = user
         return users
+
+    def make_avatar(self, user, person):
+        """Draw the initials avatar once, and never replace a real picture."""
+        profile = user.profile
+        name = 'avatars/{}.png'.format(user.username)
+        # somebody uploaded a picture of their own: leave it alone
+        if profile.avatar and profile.avatar.name != name:
+            return
+        target = Path(settings.MEDIA_ROOT) / name
+        if not target.exists():
+            target.parent.mkdir(parents=True, exist_ok=True)
+            draw_avatar(
+                user.username, person['first'], person['last']
+            ).save(target, 'PNG', optimize=True)
+            self.stdout.write('avatar for {} drawn'.format(user.username))
+        if profile.avatar.name != name:
+            profile.avatar.name = name
+            profile.save(update_fields=['avatar'])
 
     def make_follows(self):
         for follower_name, following_names in FOLLOWS.items():
