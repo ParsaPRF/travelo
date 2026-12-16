@@ -1,0 +1,165 @@
+{% extends 'base.html' %}
+{% load blog_tags %}
+
+{% block title %}{{ author_profile.display_name }} - Travelo{% endblock %}
+
+{% block content %}
+<div class="profile_head">
+    <div class="container">
+        <div class="author_box profile_box">
+            <div class="author_box_avatar profile_avatar">
+                {% if author_profile.avatar %}
+                <img src="{{ author_profile.avatar.url }}" alt="{{ author_profile.display_name }}" loading="lazy">
+                {% else %}
+                <span aria-hidden="true">{{ author_profile.initials }}</span>
+                {% endif %}
+            </div>
+
+            <div class="author_box_text">
+                <h1 class="profile_name">{{ author_profile.display_name }}</h1>
+                <p class="profile_handle">@{{ author.username }}</p>
+
+                {% if author_profile.bio %}
+                <p class="profile_bio">{{ author_profile.bio }}</p>
+                {% else %}
+                <p class="profile_bio profile_bio_empty">No bio yet.</p>
+                {% endif %}
+
+                <p class="author_box_meta profile_meta">
+                    {% if author_profile.location %}
+                    <span><i class="fa-solid fa-location-dot"></i> {{ author_profile.location }}</span>
+                    {% endif %}
+                    {% if author_profile.website %}
+                    <a href="{{ author_profile.website }}" rel="me nofollow" target="_blank"><i class="fa-solid fa-globe"></i> {{ author_profile.website }}</a>
+                    {% endif %}
+                    <span title="On Travelo since {{ author.date_joined|date:"F Y" }}">
+                        <i class="fa-regular fa-calendar"></i> Joined {{ author.date_joined|date:"F Y" }}
+                    </span>
+                </p>
+
+                <p class="author_box_stats profile_stats">
+                    <span><strong>{{ posts_count }}</strong> post{{ posts_count|pluralize }}</span>
+                    <span><strong>{{ followers_count }}</strong> follower{{ followers_count|pluralize }}</span>
+                    <span><strong>{{ following_count }}</strong> following</span>
+                </p>
+            </div>
+
+            <div class="profile_actions">
+                {% if is_self %}
+                <a class="btn btn-brand" href="{% url 'dashboard:profile' %}">
+                    <i class="fa-regular fa-pen-to-square"></i> Edit profile
+                </a>
+                {% elif request.user.is_authenticated %}
+                <form method="post" action="{% url 'accounts:follow' username=author.username %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn {% if is_following %}btn-outline-brand{% else %}btn-brand{% endif %}">
+                        {% if is_following %}
+                        <i class="fa-solid fa-user-check"></i> Following
+                        {% else %}
+                        <i class="fa-solid fa-user-plus"></i> Follow
+                        {% endif %}
+                    </button>
+                </form>
+                {% if follows_you %}
+                <span class="profile_follows_you">Follows you</span>
+                {% endif %}
+                {% else %}
+                <a class="btn btn-brand" href="{% url 'accounts:login' %}?next={{ request.path|urlencode }}">
+                    <i class="fa-solid fa-user-plus"></i> Follow
+                </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="blog_page_area">
+    <div class="container">
+        <div class="blog_list_head d-flex justify-content-between align-items-end flex-wrap gap-2">
+            <div>
+                <h2>Posts</h2>
+                <p class="blog_list_count">
+                    {{ posts_count }} public post{{ posts_count|pluralize }}
+                    {% if followers_count %}· {{ followers_count }} follower{{ followers_count|pluralize }}{% endif %}
+                </p>
+            </div>
+            <a class="btn-outline-brand" href="{% url 'blog:index' %}">All stories</a>
+        </div>
+
+        <div class="row g-4">
+            {% for post in posts %}
+            <div class="col-12 col-md-6">
+                <article class="card blog_card blog_card_grid h-100">
+                    <a href="{{ post.get_absolute_url }}" class="blog_card_thumb" aria-hidden="true" tabindex="-1">
+                        <img src="{{ post.image_url }}" alt="{{ post.title }}" loading="lazy">
+                    </a>
+                    <div class="card-body d-flex flex-column">
+                        {% with post_cats=post.category.all %}
+                        {% if post_cats %}
+                        <div class="blog_card_tags">
+                            {% for cat in post_cats %}
+                            <a href="{% url 'blog:category' cat_name=cat.name %}" class="badge blog_badge">{{ cat.name }}</a>
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                        {% endwith %}
+                        <h3 class="blog_card_title"><a href="{{ post.get_absolute_url }}">{{ post.title }}</a></h3>
+                        <div class="blog_card_meta">
+                            <span><i class="fa-regular fa-calendar"></i>{{ post.published_date|date:"M d, Y" }}</span>
+                            <span><i class="fa-regular fa-eye"></i>{{ post.counted_views }} views</span>
+                            <span title="{{ post.likes_count }} likes"><i class="fa-regular fa-heart"></i>{{ post.likes_count }}</span>
+                        </div>
+                        <p class="blog_card_excerpt">{{ post.excerpt_text }}</p>
+                        <div class="d-flex justify-content-between align-items-center mt-auto">
+                            {% include 'blog/_stars.html' with average=post.average_rating count=post.reviews_count %}
+                            <a href="{{ post.get_absolute_url }}" class="btn btn-brand btn-sm">Read more <i class="fa-solid fa-arrow-right ms-1"></i></a>
+                        </div>
+                    </div>
+                </article>
+            </div>
+            {% empty %}
+            <div class="col-12">
+                <div class="blog_empty">
+                    <i class="fa-regular fa-folder-open"></i>
+                    <p class="mb-0">
+                        {% if is_self %}
+                        You have not published a story yet. <a href="{% url 'dashboard:post_create' %}">Write the first one</a>.
+                        {% else %}
+                        No public posts yet.
+                        {% endif %}
+                    </p>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        {% if posts.paginator.num_pages > 1 %}
+        <nav class="blog-pagination d-flex justify-content-center mt-4" aria-label="Profile pages">
+            <ul class="pagination">
+                {% if posts.has_previous %}
+                <li class="page-item">
+                    <a href="?page={{ posts.previous_page_number }}" class="page-link" aria-label="Previous page">
+                        <i class="fa-solid fa-angle-left"></i>
+                    </a>
+                </li>
+                {% endif %}
+                {% for num in posts.paginator.page_range %}
+                {% if posts.number == num %}
+                <li class="page-item active" aria-current="page"><span class="page-link">{{ num }}</span></li>
+                {% else %}
+                <li class="page-item"><a href="?page={{ num }}" class="page-link">{{ num }}</a></li>
+                {% endif %}
+                {% endfor %}
+                {% if posts.has_next %}
+                <li class="page-item">
+                    <a href="?page={{ posts.next_page_number }}" class="page-link" aria-label="Next page">
+                        <i class="fa-solid fa-angle-right"></i>
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

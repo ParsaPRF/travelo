@@ -93,6 +93,18 @@
   color: var(--home-teal);
 }
 
+.popular_places_area .single_place .place_info .place_author .place_author_link {
+  color: inherit;
+  text-decoration: none;
+  transition: color 0.2s;
+}
+
+.popular_places_area .single_place .place_info .place_author .place_author_link:hover,
+.popular_places_area .single_place .place_info .place_author .place_author_link:focus-visible {
+  color: var(--home-teal);
+  text-decoration: none;
+}
+
 /* a face when the author uploaded one, the little person when they did not */
 .popular_places_area .single_place .place_info .place_author .place_author_avatar {
   width: 18px;

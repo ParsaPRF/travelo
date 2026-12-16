@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import PendingSignup, Profile
+from .models import Follow, PendingSignup, Profile
 
 
 @admin.register(PendingSignup)
@@ -23,3 +23,10 @@ class ProfileAdmin(admin.ModelAdmin):
     list_display = ('user', 'location', 'website', 'updated_at')
     search_fields = ('user__username', 'user__email', 'bio', 'location')
     autocomplete_fields = ('user',)
+
+
+@admin.register(Follow)
+class FollowAdmin(admin.ModelAdmin):
+    list_display = ('follower', 'following', 'created_at')
+    search_fields = ('follower__username', 'following__username')
+    autocomplete_fields = ('follower', 'following')

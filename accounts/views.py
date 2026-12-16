@@ -4,7 +4,7 @@ from django.contrib import messages
 from django.contrib.auth import authenticate, get_user_model, login, logout
 from django.contrib.auth.decorators import login_required
 from django.db import IntegrityError
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from .emails import send_signup_code
@@ -225,3 +225,32 @@ def resend_code_view(request):
     code = _new_code(pending)
     _deliver(request, pending, code, resend=True)
     return redirect('accounts:verify_email')
+
+
+@login_required
+@require_POST
+def follow_toggle(request, username):
+    """Follow or unfollow the person behind a profile page.
+
+    The page is a plain form post, so it also works with the keyboard and
+    without JavaScript; the button says "Following" when the row exists.
+    """
+    from .models import Follow
+
+    target = get_object_or_404(User, username=username)
+    if target == request.user:
+        messages.info(request, 'You cannot follow yourself.')
+        return redirect(target.profile.get_absolute_url())
+
+    follow = Follow.objects.filter(follower=request.user, following=target).first()
+    if follow:
+        follow.delete()
+        messages.success(
+            request, f'You stopped following {target.profile.display_name}.'
+        )
+    else:
+        Follow.objects.create(follower=request.user, following=target)
+        messages.success(
+            request, f'You now follow {target.profile.display_name}.'
+        )
+    return redirect(target.profile.get_absolute_url())

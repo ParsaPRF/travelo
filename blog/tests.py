@@ -7,6 +7,7 @@ from django.utils import timezone
 
 from django.core import mail
 
+from accounts.models import Follow
 from blog.models import Category, Comment, CommentReply, Post
 
 
@@ -292,6 +293,107 @@ class AuthorProfileTests(PostFactoryMixin, TestCase):
         )
 
         self.assertEqual(response.status_code, 404)
+
+
+class ProfilePageTests(PostFactoryMixin, TestCase):
+    """The profile is the author page: who it is, the numbers, the follow button."""
+
+    def setUp(self):
+        self.post = self.make_post(title='A public story')
+        self.author = self.post.author
+        self.fan = User.objects.create_user('fan', 'fan@example.com', 'Sup3rSecret!23')
+        self.profile_url = reverse(
+            'blog:author', kwargs={'author_username': self.author.username}
+        )
+
+    def test_only_public_posts_are_on_the_profile(self):
+        self.make_post(title='A draft', status=False)
+        self.make_post(title='Scheduled', published_date=timezone.now() + timedelta(days=2))
+        self.make_post(title='Private', is_private=True)
+
+        response = self.client.get(self.profile_url)
+
+        titles = [post.title for post in response.context['posts']]
+        self.assertEqual(titles, ['A public story'])
+
+    def test_the_numbers_are_on_the_profile(self):
+        Follow.objects.create(follower=self.fan, following=self.author)
+        Follow.objects.create(follower=self.author, following=self.fan)
+
+        response = self.client.get(self.profile_url)
+
+        self.assertContains(response, '1</strong> post')
+        self.assertContains(response, '1</strong> follower')
+        self.assertContains(response, '1</strong> following')
+
+    def test_a_visitor_is_invited_to_log_in_to_follow(self):
+        response = self.client.get(self.profile_url)
+
+        self.assertContains(response, reverse('accounts:login') + '?next=')
+
+    def test_a_logged_in_reader_gets_a_follow_button(self):
+        self.client.force_login(self.fan)
+
+        response = self.client.get(self.profile_url)
+
+        self.assertContains(response, 'Follow')
+        self.assertContains(response, 'fa-user-plus')
+        self.assertNotContains(response, 'Following')
+
+    def test_following_turns_the_button_around(self):
+        Follow.objects.create(follower=self.fan, following=self.author)
+        self.client.force_login(self.fan)
+
+        response = self.client.get(self.profile_url)
+
+        self.assertContains(response, 'Following')
+        self.assertContains(response, 'fa-user-check')
+
+    def test_a_person_sees_an_edit_button_on_their_own_page(self):
+        self.client.force_login(self.author)
+
+        response = self.client.get(self.profile_url)
+
+        self.assertContains(response, 'Edit profile')
+        self.assertNotContains(response, 'fa-user-plus')
+
+    def test_the_profile_says_when_somebody_follows_you_back(self):
+        Follow.objects.create(follower=self.author, following=self.fan)
+        self.client.force_login(self.fan)
+
+        response = self.client.get(self.profile_url)
+
+        self.assertContains(response, 'Follows you')
+
+    def test_the_byline_on_a_post_opens_the_profile(self):
+        response = self.client.get(self.post.get_absolute_url())
+
+        self.assertContains(
+            response,
+            f'<a class="post_author_link" href="{self.profile_url}">',
+            html=False,
+        )
+
+    def test_the_name_on_a_card_opens_the_profile(self):
+        response = self.client.get(reverse('blog:index'))
+
+        self.assertContains(
+            response,
+            f'<a class="post_author_link" href="{self.profile_url}">',
+            html=False,
+        )
+
+    def test_the_header_name_opens_your_own_profile(self):
+        self.client.force_login(self.fan)
+
+        response = self.client.get(reverse('blog:index'))
+
+        self.assertContains(
+            response,
+            f'<a href="{reverse("blog:author", kwargs={"author_username": "fan"})}">'
+            'fan',
+            html=False,
+        )
 
 
 class PrivateAndScheduledPostTests(PostFactoryMixin, TestCase):

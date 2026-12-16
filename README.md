@@ -84,6 +84,23 @@ a star picker for a signed-in reader; the cards show the average as stars with
 the number of reviews, laid out like the original template. Both actions need a
 login and the login form brings the reader back to the post.
 
+## Profiles and follows
+
+`/blog/author/<username>/` is a public profile page, not just a list: the face
+(or the initials), the display name and username, the bio, the place and the
+website from the dashboard, the join month, and three numbers - public posts,
+followers and following. Under that sits the grid of the person's published
+stories, six to a page; drafts, scheduled posts and private posts never appear.
+
+Any signed in reader can follow any other person with the button on that page:
+a row in `accounts.Follow`, unique per pair, and the button reads "Following"
+when it exists (a self follow is refused, a visitor is sent to the login page
+first). The page also says "Follows you" when that person follows back.
+
+The author name next to a story - the byline under a post title, the name on a
+card and the name on the home page - opens that profile, and the account name
+in the header opens your own.
+
 ## Categories
 
 A story is sorted by what it is about first and by place second. The top level

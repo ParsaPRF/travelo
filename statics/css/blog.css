@@ -940,6 +940,158 @@
   color: var(--blog-teal);
 }
 
+/* the name on a card or under a post opens that person's profile */
+.post_author_link,
+a.post_author {
+  color: inherit;
+  text-decoration: none;
+  transition: color 0.2s;
+}
+
+.post_author_link:hover,
+.post_author_link:focus-visible,
+a.post_author:hover,
+a.post_author:focus-visible {
+  color: var(--blog-teal);
+  text-decoration: none;
+}
+
+/* ---------- the public profile page ---------- */
+.profile_head {
+  background: linear-gradient(180deg, #edf7f5 0%, #f7fafd 100%);
+  padding: 44px 0 10px;
+}
+
+.profile_box {
+  flex-wrap: wrap;
+}
+
+.profile_avatar {
+  flex: 0 0 110px;
+  width: 110px;
+  height: 110px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--blog-teal);
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 40px;
+  font-weight: 600;
+  box-shadow: 0 10px 26px rgba(4, 14, 39, 0.1);
+}
+
+.profile_avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.profile_name {
+  font-size: 28px;
+  font-weight: 600;
+  color: var(--blog-dark);
+  margin: 0 0 2px;
+}
+
+.profile_handle {
+  color: var(--blog-grey);
+  font-size: 14px;
+  margin: 0 0 10px;
+}
+
+.profile_bio {
+  max-width: 62ch;
+  margin: 0 0 10px;
+  line-height: 1.7;
+}
+
+.profile_bio_empty {
+  color: var(--blog-grey);
+  font-style: italic;
+}
+
+.profile_meta {
+  gap: 10px 18px;
+  color: var(--blog-grey);
+  margin-bottom: 12px;
+}
+
+.profile_meta i {
+  color: var(--blog-teal);
+  margin-right: 5px;
+}
+
+.profile_stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  font-size: 14px;
+  color: var(--blog-grey);
+  margin: 0;
+}
+
+.profile_stats strong {
+  color: var(--blog-dark);
+  font-weight: 600;
+}
+
+.profile_actions {
+  margin-left: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-end;
+}
+
+.profile_follows_you {
+  font-size: 12px;
+  color: var(--blog-grey);
+}
+
+/* a profile shows a grid, so the cover sits on top of the card */
+.blog_card_grid .blog_card_thumb {
+  height: 190px;
+  min-height: 0;
+}
+
+.blog_card_grid .card-body {
+  padding: 18px 20px;
+}
+
+.blog_card_grid .blog_card_title {
+  font-size: 18px;
+}
+
+.blog_card_grid .blog_card_excerpt {
+  margin-bottom: 14px;
+}
+
+@media (max-width: 767.98px) {
+  .profile_head {
+    padding-top: 30px;
+  }
+
+  .profile_avatar {
+    flex: 0 0 84px;
+    width: 84px;
+    height: 84px;
+    font-size: 30px;
+  }
+
+  .profile_name {
+    font-size: 22px;
+  }
+
+  .profile_actions {
+    width: 100%;
+    margin-left: 0;
+    align-items: stretch;
+  }
+}
+
 /* the author's answer, indented under the reader's comment */
 .comment_reply {
   margin-top: 12px;

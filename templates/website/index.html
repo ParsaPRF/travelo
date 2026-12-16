@@ -150,7 +150,7 @@
                             {% else %}
                             <i class="fa-regular fa-user"></i>
                             {% endif %}
-                            {% if post.author %}{{ post.author.profile.display_name }}{% else %}Travelo team{% endif %}
+                            {% if post.author %}<a class="place_author_link" href="{{ post.author.profile.get_absolute_url }}">{{ post.author.profile.display_name }}</a>{% else %}Travelo team{% endif %}
                         </p>
                         {% if post.excerpt_text %}
                         <p class="place_excerpt">{{ post.excerpt_text }}</p>

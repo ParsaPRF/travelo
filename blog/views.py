@@ -12,6 +12,7 @@ from django.utils import timezone
 from django.utils.html import strip_tags
 from django.views.decorators.http import require_POST
 
+from accounts.models import Follow
 from blog.emails import send_comment_confirmation
 from blog.forms import CommentForm
 from blog.models import Comment, Post, PostLike, PostReview
@@ -79,8 +80,33 @@ def blog_view(request, **kwargs):
 
     # same newest-first order on every page, so a page boundary can't shuffle
     posts = posts.order_by('-created_date', '-pk')
-    paginator = Paginator(posts, 3)
+    # the profile shows a grid, so it fits more than the reading list does
+    paginator = Paginator(posts, 6 if author is not None else 3)
     page_obj = paginator.get_page(request.GET.get('page'))
+
+    if author is not None:
+        # the author page is a profile, like the one on YouTube: who it is,
+        # the numbers, a follow button, then the stories that are public
+        is_self = request.user.is_authenticated and request.user == author
+        is_following = follows_you = False
+        if request.user.is_authenticated and not is_self:
+            is_following = Follow.objects.filter(
+                follower=request.user, following=author
+            ).exists()
+            follows_you = Follow.objects.filter(
+                follower=author, following=request.user
+            ).exists()
+        return render(request, 'blog/author-profile.html', {
+            'author': author,
+            'author_profile': author.profile,
+            'posts': page_obj,
+            'posts_count': page_obj.paginator.count,
+            'followers_count': Follow.objects.filter(following=author).count(),
+            'following_count': Follow.objects.filter(follower=author).count(),
+            'is_following': is_following,
+            'follows_you': follows_you,
+            'is_self': is_self,
+        })
 
     context = {
         'posts': page_obj,

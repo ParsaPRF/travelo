@@ -88,7 +88,7 @@
                                     {% endwith %}
                                     <h2 class="blog_card_title"><a href="{{ post.get_absolute_url }}">{{ post.title }}</a></h2>
                                     <div class="blog_card_meta">
-                                        <span class="post_author">{% if post.author.profile.avatar %}<img class="post_author_avatar" src="{{ post.author.profile.avatar.url }}" alt="">{% else %}<i class="fa-regular fa-user"></i>{% endif %}{{ post.author.profile.display_name }}</span>
+                                        <span class="post_author">{% if post.author.profile.avatar %}<img class="post_author_avatar" src="{{ post.author.profile.avatar.url }}" alt="">{% else %}<i class="fa-regular fa-user"></i>{% endif %}{% if post.author %}<a class="post_author_link" href="{{ post.author.profile.get_absolute_url }}">{{ post.author.profile.display_name }}</a>{% else %}Travelo team{% endif %}</span>
                                         <span><i class="fa-regular fa-calendar"></i>{{ post.published_date|date:"M d, Y" }}</span>
                                         <span><i class="fa-regular fa-eye"></i>{{ post.counted_views }} views</span>
                                         <span class="blog_card_rating">

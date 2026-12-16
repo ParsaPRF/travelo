@@ -60,11 +60,12 @@
                                             <li><a class="{% if request.resolver_match.app_name == 'blog' %}active{% endif %}" href="{% url 'blog:index' %}">blog</a></li>
                                             <li><a class="{% if request.resolver_match.url_name == 'contact' %}active{% endif %}" href="{% url 'website:contact' %}">Contact</a></li>
                                             {% if request.user.is_authenticated %}
-                                            <li><a href="#">{{ request.user.username }} <i class="fa-solid fa-angle-down"></i></a>
+                                            <li><a href="{{ request.user.profile.get_absolute_url }}">{{ request.user.username }} <i class="fa-solid fa-angle-down"></i></a>
                                                 <ul class="submenu">
                                                     <li><a href="{% url 'dashboard:overview' %}">Dashboard</a></li>
+                                                    <li><a href="{{ request.user.profile.get_absolute_url }}">My profile</a></li>
                                                     <li><a href="{% url 'dashboard:post_list' %}">My posts</a></li>
-                                                    <li><a href="{% url 'dashboard:profile' %}">Profile</a></li>
+                                                    <li><a href="{% url 'dashboard:profile' %}">Edit profile</a></li>
                                                     <li><a href="{% url 'accounts:logout' %}">Logout</a></li>
                                                 </ul>
                                             </li>

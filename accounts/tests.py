@@ -448,3 +448,73 @@ class ProfileTests(TestCase):
         profile.save()
 
         self.assertEqual(profile.completion, 100)
+
+
+class FollowTests(TestCase):
+    """Following is a plain form post on the public profile page."""
+
+    def setUp(self):
+        self.fan = User.objects.create_user('fan', 'fan@example.com', 'Sup3rSecret!23')
+        self.star = User.objects.create_user('star', 'star@example.com', 'Sup3rSecret!23')
+
+    def follow_url(self, user=None):
+        return reverse('accounts:follow', kwargs={'username': (user or self.star).username})
+
+    def test_a_visitor_is_sent_to_the_login_page(self):
+        response = self.client.post(self.follow_url())
+
+        self.assertRedirects(
+            response,
+            f'{reverse("accounts:login")}?next={self.follow_url()}',
+            fetch_redirect_response=False,
+        )
+        self.assertEqual(self.star.followers.count(), 0)
+
+    def test_the_url_is_a_post_only_button(self):
+        self.client.force_login(self.fan)
+
+        self.assertEqual(self.client.get(self.follow_url()).status_code, 405)
+
+    def test_following_creates_one_row_and_unfollowing_removes_it(self):
+        self.client.force_login(self.fan)
+
+        response = self.client.post(self.follow_url())
+
+        self.assertRedirects(
+            response,
+            reverse('blog:author', kwargs={'author_username': 'star'}),
+            fetch_redirect_response=False,
+        )
+        self.assertTrue(self.fan.following.filter(following=self.star).exists())
+        self.assertEqual(self.star.followers.count(), 1)
+
+        self.client.post(self.follow_url())
+
+        self.assertEqual(self.star.followers.count(), 0)
+
+    def test_following_twice_leaves_a_single_row(self):
+        self.client.force_login(self.fan)
+
+        self.client.post(self.follow_url())
+        self.client.post(self.follow_url())
+        self.client.post(self.follow_url())
+
+        self.assertEqual(self.star.followers.count(), 1)
+
+    def test_nobody_follows_themselves(self):
+        self.client.force_login(self.fan)
+
+        response = self.client.post(self.follow_url(self.fan), follow=True)
+
+        self.assertEqual(self.fan.followers.count(), 0)
+        self.assertContains(response, 'cannot follow yourself')
+
+    def test_following_a_ghost_is_a_404(self):
+        self.client.force_login(self.fan)
+
+        self.assertEqual(
+            self.client.post(
+                reverse('accounts:follow', kwargs={'username': 'ghost'})
+            ).status_code,
+            404,
+        )

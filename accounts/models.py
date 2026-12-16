@@ -13,6 +13,7 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.hashers import check_password, make_password
 from django.db import models
+from django.urls import reverse
 from django.utils import timezone
 
 CODE_LENGTH = 6
@@ -138,6 +139,10 @@ class Profile(models.Model):
         """The name a post or a reply is signed with."""
         return self.user.get_full_name() or self.user.username
 
+    def get_absolute_url(self):
+        """The public half of this profile: what a reader sees."""
+        return reverse('blog:author', kwargs={'author_username': self.user.username})
+
     @property
     def initials(self):
         """Two letters for the round placeholder instead of a stock photo."""
@@ -156,3 +161,30 @@ class Profile(models.Model):
             self.website,
         )
         return round(100 * sum(1 for part in parts if part) / len(parts))
+
+
+class Follow(models.Model):
+    """One person following another.
+
+    A row is the whole follow, so unfollowing is deleting it; the unique
+    constraint keeps a double click from making two.
+    """
+
+    follower = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='following'
+    )
+    following = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='followers'
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ('-created_at',)
+        constraints = [
+            models.UniqueConstraint(
+                fields=('follower', 'following'), name='unique_follow'
+            )
+        ]
+
+    def __str__(self):
+        return f'{self.follower.username} follows {self.following.username}'
