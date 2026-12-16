@@ -77,6 +77,8 @@ def blog_view(request, **kwargs):
     for post in posts:
         post.excerpt_text = excerpt(post.content, 30)
 
+    # same newest-first order on every page, so a page boundary can't shuffle
+    posts = posts.order_by('-created_date', '-pk')
     paginator = Paginator(posts, 3)
     page_obj = paginator.get_page(request.GET.get('page'))
 
@@ -251,6 +253,8 @@ def blog_search(request):
     for post in posts:
         post.excerpt_text = excerpt(post.content, 30)
 
+    # same newest-first order on every page, so a page boundary can't shuffle
+    posts = posts.order_by('-created_date', '-pk')
     paginator = Paginator(posts, 3)
     page_obj = paginator.get_page(request.GET.get('page'))
 
