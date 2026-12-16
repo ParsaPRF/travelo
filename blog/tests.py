@@ -396,6 +396,66 @@ class ProfilePageTests(PostFactoryMixin, TestCase):
         )
 
 
+class FollowingFeedPageTests(PostFactoryMixin, TestCase):
+    """/blog/following/ is the whole feed behind the home page block."""
+
+    def setUp(self):
+        self.reader = User.objects.create_user('reader', 'reader@example.com', '12345678')
+        self.star = User.objects.create_user('star', 'star@example.com', '12345678')
+        self.stranger = User.objects.create_user('stranger', 's@example.com', '12345678')
+        self.post = self.make_post(title='A star story')
+        self.post.author = self.star
+        self.post.save()
+        self.stranger_post = self.make_post(title='Not followed')
+        self.stranger_post.author = self.stranger
+        self.stranger_post.save()
+        Follow.objects.create(follower=self.reader, following=self.star)
+
+    def test_the_feed_needs_a_login(self):
+        response = self.client.get(reverse('blog:following'))
+
+        self.assertRedirects(
+            response,
+            f'{reverse("accounts:login")}?next={reverse("blog:following")}',
+            fetch_redirect_response=False,
+        )
+
+    def test_only_the_followed_people_are_listed(self):
+        self.client.force_login(self.reader)
+
+        response = self.client.get(reverse('blog:following'))
+
+        titles = [post.title for post in response.context['posts']]
+        self.assertEqual(titles, ['A star story'])
+        self.assertTrue(response.context['following'])
+
+    def test_a_draft_of_a_followed_person_is_not_listed(self):
+        draft = self.make_post(title='A draft', status=False)
+        draft.author = self.star
+        draft.save()
+        self.client.force_login(self.reader)
+
+        response = self.client.get(reverse('blog:following'))
+
+        titles = [post.title for post in response.context['posts']]
+        self.assertEqual(titles, ['A star story'])
+
+    def test_an_empty_feed_says_so(self):
+        Follow.objects.all().delete()
+        self.client.force_login(self.reader)
+
+        response = self.client.get(reverse('blog:following'))
+
+        self.assertContains(response, 'have not published anything yet')
+
+    def test_the_blog_list_offers_the_feed_to_logged_in_readers(self):
+        self.client.force_login(self.reader)
+
+        response = self.client.get(reverse('blog:index'))
+
+        self.assertContains(response, reverse('blog:following'))
+
+
 class PrivateAndScheduledPostTests(PostFactoryMixin, TestCase):
     """A private post belongs to its author, a scheduled one belongs to nobody."""
 

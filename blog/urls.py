@@ -8,6 +8,7 @@ app_name = 'blog'
 urlpatterns = [
     path('', views.blog_view, name='index'),
     path('search/', views.blog_search, name='search'),
+    path('following/', views.blog_following, name='following'),
     path('category/<str:cat_name>/', views.blog_view, name='category'),
     path('tag/<str:tag_name>/', views.blog_view, name='tag'),
     path('author/<str:author_username>/', views.blog_view, name='author'),

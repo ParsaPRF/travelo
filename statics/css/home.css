@@ -27,6 +27,17 @@
   object-position: center;
 }
 
+/* the personal feed sits above "Popular Places", softly tinted so it reads
+   as "for you" and not as another editorial block */
+.popular_places_area.following_places {
+  background: #f2fbf9;
+  padding-top: 70px;
+}
+
+.popular_places_area.following_places .section_title h3 {
+  color: var(--home-dark, #040e27);
+}
+
 /* ---------- card rows: even gaps, cards stretch to the tallest one ---------- */
 .home_cards {
   --bs-gutter-y: 30px;

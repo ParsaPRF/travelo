@@ -96,9 +96,25 @@ def index_view(request):
     for post in popular_places:
         post.excerpt_text = excerpt(post.content, 18)
 
+    # logged in readers get a feed of the people they follow, on top of the
+    # usual "most read" list
+    following_posts = []
+    following_count = 0
+    if request.user.is_authenticated:
+        following_count = request.user.following.count()
+        following_posts = list(
+            with_feedback(published_posts())
+            .filter(author__followers__follower=request.user)
+            .order_by('-published_date', '-pk')[:3]
+        )
+        for post in following_posts:
+            post.excerpt_text = excerpt(post.content, 18)
+
     context = {
         'destinations': destination_cards(),
         'popular_places': popular_places,
+        'following_posts': following_posts,
+        'following_count': following_count,
         'recent_trips': with_feedback(published_posts()).order_by('-published_date')[:3],
         'testimonials': home_testimonials(),
         'video_url': VIDEO_URL,

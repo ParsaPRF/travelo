@@ -173,6 +173,99 @@ class HomePageTests(TestCase):
 
 
 @override_settings(MEDIA_ROOT=tempfile.mkdtemp(prefix='travelo-test-media-'))
+class FollowingFeedTests(TestCase):
+    """The home page shows a followed people feed to the reader who follows."""
+
+    def setUp(self):
+        from accounts.models import Follow
+        self.reader = User.objects.create_user('reader', 'reader@example.com', '12345678')
+        self.star = User.objects.create_user('star', 'star@example.com', '12345678')
+        self.other = User.objects.create_user('other', 'other@example.com', '12345678')
+        self.stranger = User.objects.create_user('stranger', 'stranger@example.com', '12345678')
+        self.first = Post.objects.create(
+            author=self.star, title='A star story', content='<p>star</p>',
+            status=True, published_date=timezone.now() - timedelta(days=1),
+        )
+        self.second = Post.objects.create(
+            author=self.other, title='Another story', content='<p>other</p>',
+            status=True, published_date=timezone.now(),
+        )
+        Post.objects.create(
+            author=self.stranger, title='Not followed', content='<p>no</p>',
+            status=True, published_date=timezone.now(),
+        )
+        Follow.objects.create(follower=self.reader, following=self.star)
+        Follow.objects.create(follower=self.reader, following=self.other)
+
+    def test_a_visitor_does_not_get_the_feed(self):
+        html = self.client.get(reverse('website:index')).content.decode()
+
+        self.assertNotIn('From People You Follow', html)
+
+    def test_the_logged_in_reader_gets_the_feed(self):
+        self.client.force_login(self.reader)
+
+        response = self.client.get(reverse('website:index'))
+
+        self.assertContains(response, 'From People You Follow')
+        titles = [post.title for post in response.context['following_posts']]
+        self.assertEqual(titles, ['Another story', 'A star story'])
+        self.assertNotIn('Not followed', titles)
+        self.assertContains(response, reverse('blog:following'))
+
+    def test_following_somebody_without_posts_shows_no_feed(self):
+        from accounts.models import Follow
+        quiet = User.objects.create_user('quiet', 'quiet@example.com', '12345678')
+        Follow.objects.filter(follower=self.reader).delete()
+        Follow.objects.create(follower=self.reader, following=quiet)
+        self.client.force_login(self.reader)
+
+        response = self.client.get(reverse('website:index'))
+
+        self.assertNotContains(response, 'From People You Follow')
+        self.assertEqual(list(response.context['following_posts']), [])
+
+    def test_the_feed_keeps_drafts_private_and_scheduled_out(self):
+        Post.objects.create(
+            author=self.star, title='A draft', content='<p>d</p>',
+            status=False, published_date=None,
+        )
+        Post.objects.create(
+            author=self.star, title='Private', content='<p>p</p>',
+            status=True, published_date=timezone.now(), is_private=True,
+        )
+        Post.objects.create(
+            author=self.star, title='Scheduled', content='<p>s</p>',
+            status=True, published_date=timezone.now() + timedelta(days=2),
+        )
+        self.client.force_login(self.reader)
+
+        response = self.client.get(reverse('website:index'))
+
+        titles = [post.title for post in response.context['following_posts']]
+        self.assertEqual(titles, ['Another story', 'A star story'])
+
+    def test_the_feed_stops_at_three_cards(self):
+        for index in range(5):
+            Post.objects.create(
+                author=self.star, title='Extra {}'.format(index),
+                content='<p>x</p>', status=True, published_date=timezone.now(),
+            )
+        self.client.force_login(self.reader)
+
+        response = self.client.get(reverse('website:index'))
+
+        self.assertEqual(len(response.context['following_posts']), 3)
+
+    def test_the_count_in_the_subtitle_is_the_number_of_people(self):
+        self.client.force_login(self.reader)
+
+        response = self.client.get(reverse('website:index'))
+
+        self.assertEqual(response.context['following_count'], 2)
+        self.assertContains(response, '2 people you follow')
+
+
 class SeedDemoCommandTests(TestCase):
     def run_seed(self, *args):
         # the command prints a line per post, that is noise inside the tests

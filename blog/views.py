@@ -118,6 +118,27 @@ def blog_view(request, **kwargs):
     return render(request, 'blog/blog-home.html', context)
 
 
+@login_required
+def blog_following(request):
+    """Everything the people this reader follows have published."""
+    posts = (
+        with_feedback(published_posts())
+        .filter(author__followers__follower=request.user)
+        .distinct()
+    )
+    for post in posts:
+        post.excerpt_text = excerpt(post.content, 30)
+
+    posts = posts.order_by('-published_date', '-pk')
+    page_obj = Paginator(posts, 6).get_page(request.GET.get('page'))
+
+    return render(request, 'blog/blog-home.html', {
+        'posts': page_obj,
+        'following': True,
+        'following_count': request.user.following.count(),
+    })
+
+
 def blog_single(request, pid):
     post = visible_post(request, pid)
 

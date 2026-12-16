@@ -28,6 +28,8 @@
                         <h2>Category: {{ cat_name }}</h2>
                         {% elif tag_name %}
                         <h2>Tag: {{ tag_name }}</h2>
+                        {% elif following %}
+                        <h2>From people you follow</h2>
                         {% elif author_username %}
                         <h2>Posts by {{ author_username }}</h2>
                         {% else %}
@@ -35,8 +37,13 @@
                         {% endif %}
                         <p class="blog_list_count">{{ posts.paginator.count }} post{{ posts.paginator.count|pluralize }}</p>
                     </div>
+                    {% if not following and request.user.is_authenticated %}
+                    <a href="{% url 'blog:following' %}" class="btn-outline-brand">From people I follow</a>
+                    {% endif %}
                     {% if query or cat_name or tag_name or author_username %}
                     <a href="{% url 'blog:index' %}" class="btn-outline-brand">Clear filter</a>
+                    {% elif following %}
+                    <a href="{% url 'blog:following' %}" class="btn-outline-brand">{{ following_count }} following</a>
                     {% endif %}
                 </div>
 
@@ -109,6 +116,8 @@
                         <p class="mb-0">
                             {% if query %}
                             Nothing matched "{{ query }}", try another word.
+                            {% elif following %}
+                            The people you follow have not published anything yet.
                             {% else %}
                             No posts here yet.
                             {% endif %}

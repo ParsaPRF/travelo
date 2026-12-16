@@ -101,6 +101,15 @@ The author name next to a story - the byline under a post title, the name on a
 card and the name on the home page - opens that profile, and the account name
 in the header opens your own.
 
+### The following feed
+
+A logged in reader also gets a "From People You Follow" block on the home page:
+the newest three published stories by the accounts they follow, in the same card
+as Popular Places, with a link to `/blog/following/` where the whole feed lives
+(six to a page). Anonymous visitors see nothing of it, a reader who follows
+nobody sees no empty block, and drafts, scheduled and private posts stay out -
+the card only ever shows what `published_posts()` allows.
+
 ## Categories
 
 A story is sorted by what it is about first and by place second. The top level

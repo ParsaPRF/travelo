@@ -1,0 +1,44 @@
+<div class="col-lg-4 col-md-6 d-flex">
+    <article class="single_place w-100 d-flex flex-column">
+        <div class="thumb">
+            <img src="{{ post.image_url }}" alt="{{ post.title }}" loading="lazy">
+            {% with category=post.category.first %}
+            {% if category %}<span class="prise">{{ category.name }}</span>{% endif %}
+            {% endwith %}
+        </div>
+        <div class="place_info d-flex flex-column flex-grow-1">
+            <h3><a href="{{ post.get_absolute_url }}">{{ post.title }}</a></h3>
+            <p class="place_author">
+                {% if post.author.profile.avatar %}
+                <img class="place_author_avatar" src="{{ post.author.profile.avatar.url }}" alt="" loading="lazy">
+                {% else %}
+                <i class="fa-regular fa-user"></i>
+                {% endif %}
+                {% if post.author %}<a class="place_author_link" href="{{ post.author.profile.get_absolute_url }}">{{ post.author.profile.display_name }}</a>{% else %}Travelo team{% endif %}
+            </p>
+            {% if post.excerpt_text %}
+            <p class="place_excerpt">{{ post.excerpt_text }}</p>
+            {% endif %}
+            <div class="rating_days d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <span class="d-flex align-items-center gap-2">
+                    {% include 'blog/_stars.html' with average=post.average_rating count=post.reviews_count %}
+                    <a class="rating_count" href="{{ post.get_absolute_url }}#feedback">({{ post.reviews_count }} Review{{ post.reviews_count|pluralize }})</a>
+                </span>
+                <div class="days d-flex align-items-center gap-3">
+                    <span class="d-flex align-items-center">
+                        <i class="fa-regular fa-heart"></i>
+                        <span class="meta_text">{{ post.likes_count }}</span>
+                    </span>
+                    <span class="d-flex align-items-center">
+                        <i class="fa-regular fa-eye"></i>
+                        <span class="meta_text">{{ post.counted_views }}</span>
+                    </span>
+                    <span class="d-flex align-items-center">
+                        <i class="fa-regular fa-calendar-days"></i>
+                        <span class="meta_text">{{ post.published_date|date:"M j, Y" }}</span>
+                    </span>
+                </div>
+            </div>
+        </div>
+    </article>
+</div>
