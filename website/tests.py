@@ -774,3 +774,31 @@ class SeoHeadTests(TestCase):
         self.assertNotIn('fonts.googleapis.com', html)
         self.assertNotIn('fonts.googleapis.com', Path('statics/css/style.css').read_text())
         self.assertIn('webfonts/rubik-latin.woff2', html)
+
+
+class HeroPhotoTests(TestCase):
+    """The home page preloads a hero photo, and the stylesheet has to paint it.
+
+    The two drifted apart once: the preload asked for img/hero/italy-900.jpg
+    while travelo-custom.css repainted .slider_bg_1 with the 500 KB
+    img/banner/hero1.jpg, so a phone downloaded both and the photo the page did
+    show arrived last.
+    """
+
+    def test_the_last_stylesheet_paints_the_photo_the_page_preloads(self):
+        css = ''
+        for name in ('style.css', 'travelo-custom.css'):
+            css += Path('statics/css', name).read_text()
+
+        urls = re.findall(r'\.slider_bg_1\s*\{\s*background-image:\s*url\(([^)]+)\)', css)
+
+        self.assertTrue(urls, 'no .slider_bg_1 background found')
+        self.assertIn('img/hero/italy', urls[-1])
+
+    def test_the_preload_covers_a_phone_and_a_desktop(self):
+        html = self.client.get(reverse('website:index')).content.decode()
+
+        self.assertIn('rel="preload"', html)
+        self.assertIn('hero/italy-900', html)
+        self.assertIn('hero/italy.jpg', html)
+        self.assertIn('fetchpriority="high"', html)

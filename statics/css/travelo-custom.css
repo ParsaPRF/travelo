@@ -1,14 +1,11 @@
 /* small fixes on top of the vendor style.css, loaded last */
 
-/* bigger banner photos, the ones that ship with the template are only 362px wide */
-.slider_bg_1 {
-  background-image: url(../img/banner/hero1.jpg); }
-
-.slider_bg_2 {
-  background-image: url(../img/banner/hero2.jpg); }
-
-.slider_bg_3 {
-  background-image: url(../img/banner/hero3.jpg); }
+/* the hero photos are NOT redeclared here on purpose: style.css points at
+   statics/img/hero/ and picks a 1600px copy on a desktop, a 900px one on a
+   phone.  Overriding that with img/banner/hero*.jpg (1920px, ~500 KB each)
+   silently undid both the smaller copy and the <link rel="preload"> in
+   templates/website/index.html, which pointed at the files the page never
+   asked for. */
 
 .video_bg {
   background-image: url(../img/blog/iceland.jpg); }

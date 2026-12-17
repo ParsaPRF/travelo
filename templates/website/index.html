@@ -9,8 +9,8 @@
         the first slide is the largest thing on the page: start it early, and
         give a phone the 900px copy it can actually use
     {% endcomment %}
-    <link rel="preload" as="image" href="{% static 'img/hero/italy-900.jpg' %}" media="(max-width: 767px)">
-    <link rel="preload" as="image" href="{% static 'img/hero/italy.jpg' %}" media="(min-width: 768px)">
+    <link rel="preload" as="image" href="{% static 'img/hero/italy-900.jpg' %}" media="(max-width: 767px)" fetchpriority="high">
+    <link rel="preload" as="image" href="{% static 'img/hero/italy.jpg' %}" media="(min-width: 768px)" fetchpriority="high">
 {% endblock %}
 
 {% block content %}
