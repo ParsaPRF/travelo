@@ -1,7 +1,48 @@
 {% extends 'base.html' %}
+{% load website_tags %}
 
-{% block title %}{{ post.title }} - Travelo{% endblock %}
-{% block meta_description %}{{ post.excerpt_text|default:post.title }}{% endblock %}
+{% block title %}{{ seo_title|default:post.title }} - Travelo{% endblock %}
+{% block meta_description %}{{ seo_description|default:post.title }}{% endblock %}
+
+{% block article_meta %}
+    {% if post.published_date %}<meta property="article:published_time" content="{{ post.published_date|date:'c' }}">{% endif %}
+    {% if author_url %}<meta property="article:author" content="{{ author_url }}">{% endif %}
+    {% for cat in post.category.all %}<meta property="article:section" content="{{ cat.name }}">{% endfor %}
+    {% for tag in post.tags.all %}<meta property="article:tag" content="{{ tag.name }}">{% endfor %}
+{% endblock %}
+
+{% block page_json_ld %}
+    {# the post itself, in the shape a search engine and an assistant read #}
+    <script type="application/ld+json">
+        {
+            "@context": "https://schema.org",
+            "@type": "BlogPosting",
+            "headline": "{{ post.title|escapejs }}",
+            "description": "{{ seo_description|escapejs }}",
+            "image": ["{{ seo_image|escapejs }}"],
+            {% if post.published_date %}"datePublished": "{{ post.published_date|date:'c' }}",{% endif %}
+            "author": {
+                "@type": "Person",
+                "name": "{{ post.author.profile.display_name|escapejs }}",
+                "url": "{{ author_url|escapejs }}"
+            },
+            "publisher": {
+                "@type": "Organization",
+                "name": "{{ seo.site_name|escapejs }}",
+                "logo": {
+                    "@type": "ImageObject",
+                    "url": "{{ seo.site_url|escapejs }}static/img/logo.png"
+                }
+            },
+            "mainEntityOfPage": {
+                "@type": "WebPage",
+                "@id": "{{ seo.canonical|escapejs }}"
+            },
+            "inLanguage": "en",
+            "isAccessibleForFree": true
+        }
+    </script>
+{% endblock %}
 
 {% block content %}
 <div class="slider_area blog_hero">
@@ -25,7 +66,7 @@
             <div class="col-lg-8">
                 <article class="post_article">
                     <div class="post_cover">
-                        <img src="{{ post.image_url }}" alt="{{ post.title }}">
+                        <img src="{{ post.image_url }}" srcset="{{ post.image_url|srcset }}" sizes="(min-width: 992px) 800px, 100vw" width="1600" height="900" alt="{{ post.title }}" fetchpriority="high" decoding="async">
                     </div>
                     <div class="post_body">
                         {% with post_cats=post.category.all %}
@@ -39,7 +80,7 @@
                         {% endwith %}
 
                         <div class="post_meta">
-                            <span class="post_author">{% if post.author.profile.avatar %}<img class="post_author_avatar" src="{{ post.author.profile.avatar.url }}" alt="">{% else %}<i class="fa-regular fa-user"></i>{% endif %}{% if post.author %}<a class="post_author_link" href="{{ post.author.profile.get_absolute_url }}">{{ post.author.profile.display_name }}</a>{% else %}Travelo team{% endif %}</span>
+                            <span class="post_author">{% if post.author.profile.avatar %}<img class="post_author_avatar" src="{{ post.author.profile.avatar.url }}" srcset="{{ post.author.profile.avatar|srcset }}" sizes="24px" width="512" height="512" alt="">{% else %}<i class="fa-regular fa-user"></i>{% endif %}{% if post.author %}<a class="post_author_link" href="{{ post.author.profile.get_absolute_url }}">{{ post.author.profile.display_name }}</a>{% else %}Travelo team{% endif %}</span>
                             <span><i class="fa-regular fa-calendar"></i>{{ post.published_date|date:"M d, Y" }}</span>
                             <span><i class="fa-regular fa-eye"></i>{{ post.counted_views }} views</span>
                             <span><i class="fa-regular fa-comment"></i>{{ comments|length }} comment{{ comments|length|pluralize }}</span>
@@ -120,7 +161,7 @@
                     {% if prev_post %}
                     <a href="{{ prev_post.get_absolute_url }}" class="post_nav_link">
                         <span class="post_nav_thumb">
-                            <img src="{{ prev_post.image_url }}" alt="" loading="lazy">
+                            <img src="{{ prev_post.image_url }}" srcset="{{ prev_post.image_url|srcset }}" sizes="200px" width="1600" height="900" alt="" loading="lazy" decoding="async">
                         </span>
                         <span class="post_nav_text">
                             <span class="post_nav_label"><i class="fa-solid fa-angle-left me-1"></i>Previous post</span>
@@ -135,7 +176,7 @@
                             <span class="post_nav_title">{{ next_post.title }}</span>
                         </span>
                         <span class="post_nav_thumb">
-                            <img src="{{ next_post.image_url }}" alt="" loading="lazy">
+                            <img src="{{ next_post.image_url }}" srcset="{{ next_post.image_url|srcset }}" sizes="200px" width="1600" height="900" alt="" loading="lazy" decoding="async">
                         </span>
                     </a>
                     {% endif %}
@@ -148,7 +189,7 @@
                         <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
                             <div class="d-flex align-items-center gap-2">
                                 {% if comment.avatar_url %}
-                                <img class="comment_avatar comment_avatar_img" src="{{ comment.avatar_url }}" alt="">
+                                <img class="comment_avatar comment_avatar_img" src="{{ comment.avatar_url }}" srcset="{{ comment.avatar_url|srcset }}" sizes="48px" width="512" height="512" alt="">
                                 {% else %}
                                 <span class="comment_avatar"><i class="fa-regular fa-user"></i></span>
                                 {% endif %}
@@ -175,7 +216,7 @@
                         <div class="comment_reply">
                             <div class="comment_reply_head">
                                 {% if reply.author.profile.avatar %}
-                                <img class="comment_reply_avatar" src="{{ reply.author.profile.avatar.url }}" alt="">
+                                <img class="comment_reply_avatar" src="{{ reply.author.profile.avatar.url }}" srcset="{{ reply.author.profile.avatar|srcset }}" sizes="48px" width="512" height="512" alt="">
                                 {% else %}
                                 <span class="comment_avatar"><i class="fa-regular fa-user"></i></span>
                                 {% endif %}
@@ -200,7 +241,7 @@
                     {% if user.is_authenticated %}
                     <p class="comment_as">
                         {% if user.profile.avatar %}
-                        <img class="comment_as_avatar" src="{{ user.profile.avatar.url }}" alt="">
+                        <img class="comment_as_avatar" src="{{ user.profile.avatar.url }}" srcset="{{ user.profile.avatar|srcset }}" sizes="48px" width="512" height="512" alt="">
                         {% else %}
                         <span class="comment_avatar comment_as_avatar"><i class="fa-regular fa-user"></i></span>
                         {% endif %}

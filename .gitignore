@@ -26,10 +26,14 @@ static/
 media/*
 !media/blog/
 !media/blog/*
+# the small copies of a cover are a build product: `make_image_variants` draws
+# them on deploy, and a clone still works without them (it gets the original)
+media/blog/*.w[0-9]*.jpg
 # the faces the demo people use: CC0 placeholders, small, and the demo is only
 # convincing when a clone has them too
 !media/avatars/
 !media/avatars/*
+media/avatars/*.w[0-9]*.jpg
 
 # cPanel / Passenger touch tmp/restart.txt to reload the app
 tmp/

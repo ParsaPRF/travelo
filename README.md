@@ -204,11 +204,48 @@ applies to the change form.
 redirect, HSTS, secure cookies, whitenoise for static files and real SMTP when
 the mail variables are set.
 
+## Search engines, shares and speed
+
+Every page says what it is, once:
+
+- `<link rel="canonical">` is the bare path, so `?utm_source=mail` and
+  `?page=2` variants point at the page itself.
+- `www.<host>` is a 301 to `<host>` (`website.middleware.CanonicalHostMiddleware`),
+  keeping the path and the query string. Two hosts for the same pages split the
+  ranking signals, one host with a canonical tag does not.
+- Open Graph and Twitter card tags, taken from `seo_title`, `seo_description`,
+  `seo_image` and `og_type` when a view sets them (the post page uses the post,
+  the profile page uses the person). The fallbacks live in
+  `website/context_processors.py`.
+- JSON-LD: `WebSite` and `Organization` on every page, `BlogPosting` on a post
+  (with headline, date, author and the publisher logo), `ProfilePage` with a
+  `Person` on a profile. Search results, the dashboard and the account pages are
+  `noindex`.
+- Google Analytics is only in the page when `GOOGLE_ANALYTICS_ID` is set in
+  `.env`; otherwise there is no third party script at all.
+- The two fonts ship with the site (`statics/webfonts/`, `@font-face` at the top
+  of `style.css`, the latin one preloaded): no request to a font CDN and no
+  `@import` in the stylesheet. The three home slides are the covers of Italy,
+  Australia and Indonesia, and a phone gets a 900px copy of the slide.
+- A cover is 1600px wide but a card draws it at 400, so the pictures get small
+  copies (`blog/italy.w400.jpg`, `blog/italy.w800.jpg`, `blog/italy.w1200.jpg`,
+  avatars `96` and `192`) and the templates offer them with `srcset`/`sizes`.
+  They are a build product and stay out of git; draw them after a deploy (or
+  after uploading a new picture):
+
+```bash
+python manage.py make_image_variants
+```
+
+The command is idempotent, skips pictures that are already small enough, and
+`--force` redraws the copies after the original was replaced.
+
 ## Deploying (Render / Railway / any VPS)
 
 ```bash
 python manage.py migrate
 python manage.py collectstatic --noinput
+python manage.py make_image_variants
 gunicorn travelo.wsgi:application
 ```
 

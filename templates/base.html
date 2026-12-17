@@ -5,9 +5,28 @@
 
 <head>
     <meta charset="utf-8">
-    <title>{% block title %}Travelo - Travel & Tourism{% endblock %}</title>
-    <meta name="description" content="{% block meta_description %}Travelo is a small travel blog about the places we visited, the routes we took and what we would do differently next time.{% endblock %}">
+    <title>{% block title %}{{ seo_title|default:"Travelo - Travel & Tourism" }}{% endblock %}</title>
+    <meta name="description" content="{% block meta_description %}{{ seo_description|default:seo.description }}{% endblock %}">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="{% block robots %}{{ robots|default:"index, follow" }}{% endblock %}">
+
+    {# the one URL of this page; ?utm= and ?page= variants point here #}
+    <link rel="canonical" href="{% block canonical_url %}{{ seo_canonical|default:seo.canonical }}{% endblock %}">
+
+    <!-- the card a share link shows in a chat, on X or on LinkedIn -->
+    <meta property="og:site_name" content="{{ seo.site_name }}">
+    <meta property="og:type" content="{{ og_type|default:"website" }}">
+    <meta property="og:title" content="{{ seo_title|default:seo.site_name }}">
+    <meta property="og:description" content="{{ seo_description|default:seo.description }}">
+    <meta property="og:url" content="{{ seo_canonical|default:seo.canonical }}">
+    <meta property="og:image" content="{{ seo_image|default:seo.image }}">
+    <meta property="og:image:width" content="{{ seo.image_width }}">
+    <meta property="og:image:height" content="{{ seo.image_height }}">
+    {% block article_meta %}{% endblock %}
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ seo_title|default:seo.site_name }}">
+    <meta name="twitter:description" content="{{ seo_description|default:seo.description }}">
+    <meta name="twitter:image" content="{{ seo_image|default:seo.image }}">
 
     <!-- square favicons -->
     <link rel="icon" href="{% static 'img/favicon.ico' %}" sizes="any">
@@ -17,6 +36,12 @@
     <link rel="manifest" href="{% static 'site.webmanifest' %}">
     <meta name="theme-color" content="#040E27">
 
+    {% comment %}
+       the fonts ship with the site: no request to a font CDN, and the browser
+       can start the download while it parses the page. The @font-face rules
+       live at the top of style.css, so there is no extra stylesheet
+    {% endcomment %}
+    <link rel="preload" href="{% static 'webfonts/rubik-latin.woff2' %}" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="{% static 'css/fontawesome-all.min.css' %}" fetchpriority="high">
     <link rel="stylesheet" href="{% static 'css/style.css' %}" fetchpriority="high">
 
@@ -34,9 +59,52 @@
     <link rel="stylesheet" href="{% static 'css/blog.css' %}">
     <link rel="stylesheet" href="{% static 'css/home.css' %}">
     {% block extra_css %}{% endblock %}
+    {% block extra_head %}{% endblock %}
+
+    {# what a search engine and an assistant can read about the site itself #}
+    {% block json_ld %}
+    <script type="application/ld+json">
+        {
+            "@context": "https://schema.org",
+            "@graph": [
+                {
+                    "@type": "WebSite",
+                    "name": "{{ seo.site_name|escapejs }}",
+                    "url": "{{ seo.site_url|escapejs }}",
+                    "description": "{{ seo.description|escapejs }}",
+                    "potentialAction": {
+                        "@type": "SearchAction",
+                        "target": "{{ seo.site_url|escapejs }}blog/search/?s={search_term_string}",
+                        "query-input": "required name=search_term_string"
+                    }
+                },
+                {
+                    "@type": "Organization",
+                    "name": "{{ seo.site_name|escapejs }}",
+                    "url": "{{ seo.site_url|escapejs }}",
+                    "logo": "{{ seo.site_url|escapejs }}static/img/logo.png"
+                }
+            ]
+        }
+    </script>
+    {% endblock %}
+    {# a page adds its own schema here: an Article for a post, a Person for a profile #}
+    {% block page_json_ld %}{% endblock %}
+
+    {% if has_ga %}
+    {# only when GOOGLE_ANALYTICS_ID is set in .env, async so it never blocks #}
+    <script async src="https://www.googletagmanager.com/gtag/js?id={{ ga_id|urlencode }}"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag() { dataLayer.push(arguments); }
+        gtag('js', new Date());
+        gtag('config', '{{ ga_id|escapejs }}');
+    </script>
+    {% endif %}
 </head>
 
 <body>
+    <a class="skip_link" href="#content">Skip to content</a>
     <!-- header-start -->
     <header>
         <div class="header-area">
@@ -46,8 +114,9 @@
                         <div class="row align-items-center">
                             <div class="col-xl-2 col-lg-2">
                                 <div class="logo">
-                                    <a href="{% url 'website:index' %}">
-                                        <img src="{% static 'img/logo.png' %}" alt="" fetchpriority="high">
+                                    <a href="{% url 'website:index' %}" aria-label="Travelo home">
+                                        <img src="{% static 'img/logo.png' %}" alt="Travelo"
+                                             width="138" height="41" fetchpriority="high">
                                     </a>
                                 </div>
                             </div>
@@ -93,8 +162,9 @@
                                 </div>
                             </div>
                             <div class="seach_icon">
-                                <a data-bs-toggle="modal" data-bs-target="#exampleModalCenter" href="#">
-                                    <i class="fa-solid fa-magnifying-glass"></i>
+                                <a data-bs-toggle="modal" data-bs-target="#exampleModalCenter" href="#"
+                                   aria-label="Search the blog">
+                                    <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
                                 </a>
                             </div>
                             <div class="col-12">
@@ -108,7 +178,9 @@
     </header>
     <!-- header-end -->
 
-    {% block content %}{% endblock %}
+    <main id="content">
+        {% block content %}{% endblock %}
+    </main>
 
     <!-- footer -->
     <footer class="footer">
@@ -118,8 +190,9 @@
                     <div class="col-xl-4 col-md-6 col-lg-4">
                         <div class="footer_widget">
                             <div class="footer_logo">
-                                <a href="{% url 'website:index' %}">
-                                    <img src="{% static 'img/footer_logo.png' %}" alt="" loading="lazy">
+                                <a href="{% url 'website:index' %}" aria-label="Travelo home">
+                                    <img src="{% static 'img/footer_logo.png' %}" alt="Travelo"
+                                         width="138" height="41" loading="lazy">
                                 </a>
                             </div>
                             <p>5th flora, 700/D kings road, green <br> lane New York-1782 <br>
@@ -164,12 +237,12 @@
                         <div class="footer_widget">
                             <h3 class="footer_title">Instagram</h3>
                             <div class="instagram_feed">
-                                <div class="single_insta"><a href="{{ social_links.instagram }}" target="_blank" rel="noopener" aria-label="Travel photos on Instagram"><img src="{% static 'img/instagram/1.png' %}" alt="" loading="lazy"></a></div>
-                                <div class="single_insta"><a href="{{ social_links.instagram }}" target="_blank" rel="noopener" aria-label="Travel photos on Instagram"><img src="{% static 'img/instagram/2.png' %}" alt="" loading="lazy"></a></div>
-                                <div class="single_insta"><a href="{{ social_links.instagram }}" target="_blank" rel="noopener" aria-label="Travel photos on Instagram"><img src="{% static 'img/instagram/3.png' %}" alt="" loading="lazy"></a></div>
-                                <div class="single_insta"><a href="{{ social_links.instagram }}" target="_blank" rel="noopener" aria-label="Travel photos on Instagram"><img src="{% static 'img/instagram/4.png' %}" alt="" loading="lazy"></a></div>
-                                <div class="single_insta"><a href="{{ social_links.instagram }}" target="_blank" rel="noopener" aria-label="Travel photos on Instagram"><img src="{% static 'img/instagram/5.png' %}" alt="" loading="lazy"></a></div>
-                                <div class="single_insta"><a href="{{ social_links.instagram }}" target="_blank" rel="noopener" aria-label="Travel photos on Instagram"><img src="{% static 'img/instagram/6.png' %}" alt="" loading="lazy"></a></div>
+                                <div class="single_insta"><a href="{{ social_links.instagram }}" target="_blank" rel="noopener nofollow" aria-label="Travel photos on Instagram"><img src="{% static 'img/instagram/1.png' %}" alt="Travel photo from the Instagram feed" width="150" height="150" loading="lazy"></a></div>
+                                <div class="single_insta"><a href="{{ social_links.instagram }}" target="_blank" rel="noopener nofollow" aria-label="Travel photos on Instagram"><img src="{% static 'img/instagram/2.png' %}" alt="Travel photo from the Instagram feed" width="150" height="150" loading="lazy"></a></div>
+                                <div class="single_insta"><a href="{{ social_links.instagram }}" target="_blank" rel="noopener nofollow" aria-label="Travel photos on Instagram"><img src="{% static 'img/instagram/3.png' %}" alt="Travel photo from the Instagram feed" width="150" height="150" loading="lazy"></a></div>
+                                <div class="single_insta"><a href="{{ social_links.instagram }}" target="_blank" rel="noopener nofollow" aria-label="Travel photos on Instagram"><img src="{% static 'img/instagram/4.png' %}" alt="Travel photo from the Instagram feed" width="150" height="150" loading="lazy"></a></div>
+                                <div class="single_insta"><a href="{{ social_links.instagram }}" target="_blank" rel="noopener nofollow" aria-label="Travel photos on Instagram"><img src="{% static 'img/instagram/5.png' %}" alt="Travel photo from the Instagram feed" width="150" height="150" loading="lazy"></a></div>
+                                <div class="single_insta"><a href="{{ social_links.instagram }}" target="_blank" rel="noopener nofollow" aria-label="Travel photos on Instagram"><img src="{% static 'img/instagram/6.png' %}" alt="Travel photo from the Instagram feed" width="150" height="150" loading="lazy"></a></div>
                             </div>
                         </div>
                     </div>
@@ -182,7 +255,7 @@
                 <div class="row">
                     <div class="col-xl-12">
                         <p class="copy_right text-center">
-                            Copyright &copy;2026 All rights reserved | This template is made with <i class="fa-regular fa-heart" aria-hidden="true"></i> by <a href="https://colorlib.com" target="_blank">Colorlib</a>
+                            Copyright &copy;2026 All rights reserved | This template is made with <i class="fa-regular fa-heart" aria-hidden="true"></i> by <a href="https://colorlib.com" target="_blank" rel="noopener">Colorlib</a>
                         </p>
                     </div>
                 </div>

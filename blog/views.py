@@ -96,9 +96,10 @@ def blog_view(request, **kwargs):
             follows_you = Follow.objects.filter(
                 follower=author, following=request.user
             ).exists()
+        profile = author.profile
         return render(request, 'blog/author-profile.html', {
             'author': author,
-            'author_profile': author.profile,
+            'author_profile': profile,
             'posts': page_obj,
             'posts_count': page_obj.paginator.count,
             'followers_count': Follow.objects.filter(following=author).count(),
@@ -106,6 +107,11 @@ def blog_view(request, **kwargs):
             'is_following': is_following,
             'follows_you': follows_you,
             'is_self': is_self,
+            # the share card of a profile is the person, not the site
+            'seo_title': profile.display_name,
+            'seo_description': profile.bio or 'The stories {} published on Travelo.'.format(profile.display_name),
+            'seo_image': request.build_absolute_uri(profile.avatar.url) if profile.avatar else '',
+            'og_type': 'profile',
         })
 
     context = {
@@ -115,6 +121,15 @@ def blog_view(request, **kwargs):
         'author': author,
         'tag_name': tag_name,
     }
+    # a filtered list is its own page: the title says what it holds
+    if cat_name:
+        context['seo_title'] = 'Stories about {}'.format(cat_name)
+        context['seo_description'] = (
+            'Every Travelo story filed under {}: what we saw, where we stayed '
+            'and what we would do differently.'.format(cat_name)
+        )
+    elif tag_name:
+        context['seo_title'] = 'Stories tagged {}'.format(tag_name)
     return render(request, 'blog/blog-home.html', context)
 
 
@@ -136,6 +151,9 @@ def blog_following(request):
         'posts': page_obj,
         'following': True,
         'following_count': request.user.following.count(),
+        # behind the login, so there is nothing for a crawler to index
+        'robots': 'noindex, nofollow',
+        'seo_title': 'From people you follow',
     })
 
 
@@ -228,6 +246,13 @@ def blog_single(request, pid):
         'my_review': my_review,
         'star_choices': PostReview.STARS,
         'can_review': post.author_id != request.user.id,
+        # what a crawler and a share card need to know about this one page
+        'seo_title': post.title,
+        'seo_description': excerpt(post.content, 30),
+        'seo_image': request.build_absolute_uri(post.image_url) if post.image else '',
+        'og_type': 'article',
+        'author_url': request.build_absolute_uri(post.author.profile.get_absolute_url())
+                      if post.author else '',
     }
     return render(request, 'blog/blog-single.html', context)
 
@@ -305,5 +330,11 @@ def blog_search(request):
     paginator = Paginator(posts, 3)
     page_obj = paginator.get_page(request.GET.get('page'))
 
-    context = {'posts': page_obj, 'query': query}
+    context = {
+        'posts': page_obj,
+        'query': query,
+        # a result page is a view of the archive, not a page of its own
+        'robots': 'noindex, follow',
+        'seo_title': 'Search: {}'.format(query) if query else 'Search',
+    }
     return render(request, 'blog/blog-home.html', context)

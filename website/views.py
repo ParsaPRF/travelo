@@ -1,6 +1,7 @@
 from datetime import timedelta
 from urllib.parse import parse_qs, urlparse
 
+from django.conf import settings
 from django.contrib import messages
 from django.db.models import Count, Q, Sum
 from django.shortcuts import redirect, render
@@ -88,7 +89,20 @@ def home_testimonials():
     ).select_related('author', 'author__profile')[:limit]
 
 
+def site_description(destinations):
+    """One sentence about the site, naming the countries it has stories on."""
+    names = [card['name'] for card in destinations if card.get('name')][:4]
+    if not names:
+        return settings.SITE_DESCRIPTION
+    if len(names) == 1:
+        return 'Travel stories about {}: where we stayed and what we would do differently.'.format(names[0])
+    return 'Travel stories about {} and more: where we stayed and what we would do differently next time.'.format(
+        ', '.join(names[:-1]) + ' and ' + names[-1]
+    )
+
+
 def index_view(request):
+    destinations = destination_cards()
     popular_places = list(
         with_feedback(published_posts())
         .order_by('-counted_views', '-published_date')[:6]
@@ -111,7 +125,7 @@ def index_view(request):
             post.excerpt_text = excerpt(post.content, 18)
 
     context = {
-        'destinations': destination_cards(),
+        'destinations': destinations,
         'popular_places': popular_places,
         'following_posts': following_posts,
         'following_count': following_count,
@@ -120,12 +134,20 @@ def index_view(request):
         'video_url': VIDEO_URL,
         'video_id': youtube_id(VIDEO_URL),
         'posts_count': published_posts().count(),
+        # the front page is the site itself; the sentence names the countries
+        # it links to, so it is not the same text on every page
+        'seo_title': 'Travelo - stories from the road',
+        'seo_description': site_description(destinations),
     }
     return render(request, 'website/index.html', context)
 
 
 def about_view(request):
-    return render(request, 'website/about.html')
+    return render(request, 'website/about.html', {
+        'seo_title': 'About Travelo',
+        'seo_description': 'Who writes Travelo, how the stories are chosen and why '
+                           'we publish the route and not only the view.',
+    })
 
 
 def contact_view(request):

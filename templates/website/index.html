@@ -1,7 +1,17 @@
 {% extends 'base.html' %}
 {% load static %}
+{% load website_tags %}
 
 {% block title %}Home - Travelo{% endblock %}
+
+{% block extra_head %}
+    {% comment %}
+        the first slide is the largest thing on the page: start it early, and
+        give a phone the 900px copy it can actually use
+    {% endcomment %}
+    <link rel="preload" as="image" href="{% static 'img/hero/italy-900.jpg' %}" media="(max-width: 767px)">
+    <link rel="preload" as="image" href="{% static 'img/hero/italy.jpg' %}" media="(min-width: 768px)">
+{% endblock %}
 
 {% block content %}
 <!-- slider_area_start -->
@@ -67,7 +77,7 @@
             <div class="col-lg-4 col-md-6">
                 <div class="single_destination w-100">
                     <div class="thumb">
-                        <img src="{{ destination.image_url }}" alt="{{ destination.name }}" loading="lazy">
+                        <img src="{{ destination.image_url }}" srcset="{{ destination.image_url|srcset }}" sizes="(min-width: 1200px) 400px, (min-width: 768px) 33vw, 100vw" width="1600" height="900" alt="{{ destination.name }}" loading="lazy" decoding="async">
                     </div>
                     <div class="content">
                         <p class="d-flex align-items-center">{{ destination.name }}<a href="{{ destination.url }}">{{ destination.count }} Place{{ destination.count|pluralize }}</a></p>
@@ -245,7 +255,7 @@
                                 <div class="single_testmonial text-center">
                                     <div class="author_thumb">
                                         {% if testimonial.avatar_url %}
-                                        <img src="{{ testimonial.avatar_url }}" alt="{{ testimonial.author_name }}" loading="lazy">
+                                        <img src="{{ testimonial.avatar_url }}" srcset="{{ testimonial.avatar_url|srcset }}" sizes="80px" width="512" height="512" alt="{{ testimonial.author_name }}" loading="lazy" decoding="async">
                                         {% else %}
                                         <span class="author_thumb_blank" role="img" aria-label="{{ testimonial.author_name }}">
                                             <i class="fa-regular fa-user" aria-hidden="true"></i>
@@ -284,7 +294,7 @@
             <div class="col-lg-4 col-md-6 d-flex">
                 <article class="single_trip w-100 d-flex flex-column">
                     <div class="thumb">
-                        <img src="{{ post.image_url }}" alt="{{ post.title }}" loading="lazy">
+                        <img src="{{ post.image_url }}" srcset="{{ post.image_url|srcset }}" sizes="(min-width: 1200px) 400px, (min-width: 768px) 33vw, 100vw" width="1600" height="900" alt="{{ post.title }}" loading="lazy" decoding="async">
                     </div>
                     <div class="info d-flex flex-column flex-grow-1">
                         <div class="date">

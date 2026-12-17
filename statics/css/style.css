@@ -1,5 +1,41 @@
-@import url("https://fonts.googleapis.com/css?family=Nothing+You+Could+Do|Rubik:300,300i,400,400i,500,500i,700,700i,900,900i&display=swap");
-@import url("https://fonts.googleapis.com/css?family=Nothing+You+Could+Do|Rubik:300,300i,400,400i,500,500i,700,700i,900,900i&display=swap");
+/*
+ * The two fonts the template uses, served from this site instead of Google.
+ *
+ * The old style.css pulled them with a CSS @import: the browser could not
+ * start on the fonts until the stylesheet downloaded, and then it needed a
+ * second request to a font CDN. Self-hosting removes both waits, and
+ * `font-display: swap` means readable text paints before the font arrives.
+ *
+ * Rubik is the variable font (weight 300-900 in one file).
+ */
+
+@font-face {
+  font-family: 'Rubik';
+  font-style: normal;
+  font-weight: 300 900;
+  font-display: swap;
+  src: url(../webfonts/rubik-latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Rubik';
+  font-style: normal;
+  font-weight: 300 900;
+  font-display: swap;
+  src: url(../webfonts/rubik-latin-ext.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Nothing You Could Do';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(../webfonts/nothing-you-could-do.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 :root,
 [data-bs-theme="light"] {
   --bs-blue: #0d6efd;
@@ -10799,14 +10835,26 @@ h3, .h3 {
         top: 50%;
         transform: translate(-50%, -50%); }
 
+/* the three slides are the covers of Italy, Australia and Indonesia; the
+   phone gets the 900px copy so a small screen does not download the wide one */
 .slider_bg_1 {
-  background-image: url(../img/banner/banner.png); }
+  background-image: url(../img/hero/italy.jpg); }
 
 .slider_bg_2 {
-  background-image: url(../img/banner/banner2.png); }
+  background-image: url(../img/hero/australia.jpg); }
 
 .slider_bg_3 {
-  background-image: url(../img/banner/banner3.png); }
+  background-image: url(../img/hero/indonesia.jpg); }
+
+@media (max-width: 767px) {
+  .slider_bg_1 {
+    background-image: url(../img/hero/italy-900.jpg); }
+
+  .slider_bg_2 {
+    background-image: url(../img/hero/australia-900.jpg); }
+
+  .slider_bg_3 {
+    background-image: url(../img/hero/indonesia-900.jpg); } }
 
 .slider_area {
   position: relative;

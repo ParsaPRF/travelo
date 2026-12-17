@@ -191,3 +191,62 @@
 
 .post_review_form button:hover {
   background: #17a89c; }
+
+/* ---------- reading friendly greys and badges ----------
+   Lighthouse (and WCAG) want 4.5:1 for body text; #7A838B on white is 3.85:1,
+   so the muted grey and the teal badge are a shade darker here. */
+
+:root {
+  --home-grey: #5D666E;
+  --blog-grey: #5D666E;
+}
+
+.popular_places_area .single_place .thumb .prise,
+.blog_badge {
+  background: #0B6E67;
+  color: #fff;
+}
+
+.popular_places_area .single_place:hover .thumb .prise {
+  background: #B3352F;
+}
+
+.blog_badge:hover {
+  background: #B3352F;
+}
+
+/* the template credit is a link inside a paragraph: underline it so it does
+   not rely on colour alone, and darken it enough to pass the contrast rule */
+.footer .copy-right_text .copy_right a {
+  color: #B3352F;
+  text-decoration: underline;
+}
+
+/* the testimonial dots were 12px, which is a hard target to hit on a phone */
+.testmonial_active .swiper-pagination-bullet,
+.testmonial_active .swiper-pagination-bullet-active {
+  width: 24px;
+  height: 24px;
+  box-sizing: border-box;
+  border: 6px solid transparent;
+  background-clip: padding-box;
+}
+
+/* the first stop for a keyboard visitor */
+.skip_link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 9999;
+  padding: 10px 18px;
+  background: #040E27;
+  color: #fff;
+  border-radius: 0 0 8px 0;
+  font-size: 14px;
+}
+
+.skip_link:focus {
+  left: 0;
+  color: #fff;
+  text-decoration: none;
+}

@@ -4,7 +4,7 @@ The stars of a post, drawn as a grey row with a gold row clipped on top, so a
 post with no review yet arrives with average=None, which counts as zero.
 {% endcomment %}
 {% with score=average|default:0 %}
-<span class="rating_stars"
+<span class="rating_stars" role="img"
       title="Rated {{ score|floatformat:1 }} out of 5 from {{ count }} review{{ count|pluralize }}"
       aria-label="Rated {{ score|floatformat:1 }} out of 5 from {{ count }} review{{ count|pluralize }}">
     <span class="rating_stars_base" aria-hidden="true">{% for star in '12345' %}<i class="fa-regular fa-star"></i>{% endfor %}</span>

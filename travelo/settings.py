@@ -54,6 +54,14 @@ ALLOWED_HOSTS = [
 SITE_ID = int(os.environ.get('SITE_ID', '1'))
 SITE_DOMAIN = os.environ.get('SITE_DOMAIN', '127.0.0.1:8000')
 SITE_NAME = os.environ.get('SITE_NAME', 'travelo')
+# the sentence that goes into <meta name="description"> when a page has none
+SITE_DESCRIPTION = os.environ.get(
+    'SITE_DESCRIPTION',
+    'Travelo is a small travel blog about the places we visited, the routes we '
+    'took and what we would do differently next time.',
+)
+# set a measurement id in .env to switch Google Analytics on; empty means off
+GOOGLE_ANALYTICS_ID = os.environ.get('GOOGLE_ANALYTICS_ID', '')
 
 INSTALLED_APPS = [
     'multi_captcha_admin',
@@ -79,6 +87,8 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    # one canonical host: www.example.com is a 301 to example.com
+    'website.middleware.CanonicalHostMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -100,6 +110,7 @@ TEMPLATES = [
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
                 'website.context_processors.social_links',
+                'website.context_processors.seo',
             ],
         },
     },

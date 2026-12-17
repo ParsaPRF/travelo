@@ -1,4 +1,5 @@
 import io
+import re
 import shutil
 import tempfile
 from datetime import timedelta
@@ -17,6 +18,7 @@ from django.utils import timezone
 
 from accounts.models import Follow
 from blog.models import Category, Comment, Post, PostLike, PostReview
+from website import images
 from website.management.commands.seed_demo import POSTS
 from website.models import Contact, Newsletter, Testimonial
 from website.social import SOCIAL_LINKS
@@ -585,3 +587,190 @@ class TestimonialTests(TestCase):
         )
         self.quote(self.user, 'Still a nice quote.')
         self.assertIn('testmonial_active', self.home())
+
+
+class ImageVariantsTests(TestCase):
+    """A cover gets small copies, and the page offers them to the browser."""
+
+    def setUp(self):
+        self.media = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.media, True)
+        media_override = override_settings(MEDIA_ROOT=self.media)
+        media_override.enable()
+        self.addCleanup(media_override.disable)
+
+        self.author = User.objects.create_user('writer', email='writer@example.com', password='1234')
+        self.post = Post.objects.create(
+            title='Cinque Terre',
+            author=self.author,
+            content='<p>Five villages on the cliffs.</p>',
+            status=True,
+            published_date=timezone.now(),
+        )
+
+    def attach_picture(self, width=1600, height=900, name='cover.jpg'):
+        buffer = io.BytesIO()
+        Image.new('RGB', (width, height), '#336699').save(buffer, format='JPEG')
+        return SimpleUploadedFile(name, buffer.getvalue(), content_type='image/jpeg')
+
+    def run_variants(self):
+        out = io.StringIO()
+        call_command('make_image_variants', stdout=out, stderr=io.StringIO())
+        return out.getvalue()
+
+    def test_it_draws_every_width_of_a_cover(self):
+        self.post.image = self.attach_picture()
+        self.post.save()
+
+        self.run_variants()
+
+        for width in (400, 800, 1200):
+            with self.subTest(width=width):
+                path = Path(self.media) / 'blog' / 'cover.w{}.jpg'.format(width)
+                self.assertTrue(path.exists())
+                with Image.open(path) as picture:
+                    self.assertEqual(picture.width, width)
+                    # the cover is 16:9, the copies keep the shape
+                    self.assertEqual(picture.height, round(width * 9 / 16))
+
+    def test_the_srcset_lists_the_copies_that_exist(self):
+        self.post.image = self.attach_picture()
+        self.post.save()
+
+        self.run_variants()
+
+        srcset = images.srcset_for(self.post.image.name, images.COVER_WIDTHS)
+        self.assertEqual(
+            srcset,
+            '/media/blog/cover.w400.jpg 400w, '
+            '/media/blog/cover.w800.jpg 800w, '
+            '/media/blog/cover.w1200.jpg 1200w',
+        )
+
+    def test_a_picture_without_copies_returns_an_empty_srcset(self):
+        self.post.image = self.attach_picture()
+        self.post.save()
+
+        self.assertEqual(images.srcset_for(self.post.image.name, images.COVER_WIDTHS), '')
+        html = self.client.get(self.post.get_absolute_url()).content.decode()
+        self.assertIn('srcset=""', html)
+
+    def test_a_small_picture_is_not_enlarged(self):
+        self.post.image = self.attach_picture(width=300, height=169)
+        self.post.save()
+
+        self.run_variants()
+
+        self.assertFalse((Path(self.media) / 'blog' / 'cover.w400.jpg').exists())
+
+    def test_running_it_twice_draws_nothing_the_second_time(self):
+        self.post.image = self.attach_picture()
+        self.post.save()
+
+        self.assertIn('3 copies drawn', self.run_variants())
+        self.assertIn('0 copies drawn', self.run_variants())
+
+    def test_the_filter_reads_a_url_as_well_as_a_picture(self):
+        self.post.image = self.attach_picture()
+        self.post.save()
+        self.run_variants()
+
+        from website.templatetags.website_tags import srcset
+        self.assertEqual(srcset(self.post.image), srcset(self.post.image.url))
+        self.assertEqual(srcset(settings.STATIC_URL + 'img/logo.png'), '')
+
+    def test_the_avatars_get_their_own_small_widths(self):
+        self.author.profile.avatar = self.attach_picture(512, 512, 'face.jpg')
+        self.author.profile.save()
+
+        self.run_variants()
+
+        for width in (96, 192):
+            self.assertTrue((Path(self.media) / 'avatars' / 'face.w{}.jpg'.format(width)).exists())
+
+
+class SeoHeadTests(TestCase):
+    """The head of every page says what the page is, once and clearly."""
+
+    def setUp(self):
+        self.author = User.objects.create_user('writer', email='writer@example.com', password='1234')
+        self.author.profile.bio = 'Writes about the sea.'
+        self.author.profile.save()
+        self.post = Post.objects.create(
+            title='Cinque Terre',
+            author=self.author,
+            content='<p>Five villages stacked on the cliffs.</p>',
+            status=True,
+            published_date=timezone.now(),
+        )
+
+    def head(self, url, **params):
+        response = self.client.get(url, **params)
+        self.assertEqual(response.status_code, 200)
+        return response.content.decode()
+
+    def test_the_home_page_names_the_site_and_the_places(self):
+        html = self.head(reverse('website:index'))
+
+        self.assertIn('<link rel="canonical"', html)
+        self.assertIn('<meta property="og:title"', html)
+        self.assertIn('<meta name="twitter:card" content="summary_large_image">', html)
+        self.assertIn('<meta name="robots" content="index, follow">', html)
+        self.assertIn('"@type": "WebSite"', html)
+        self.assertIn('"@type": "Organization"', html)
+
+    def test_the_canonical_url_drops_the_query_string(self):
+        html = self.head(reverse('website:index'), data={'utm_source': 'mail'})
+
+        canonical = re.search(r'<link rel="canonical" href="([^"]+)"', html).group(1)
+        self.assertNotIn('utm_source', canonical)
+        self.assertTrue(canonical.endswith('/'))
+
+    def test_a_post_carries_the_article_schema_and_its_own_picture(self):
+        html = self.head(self.post.get_absolute_url())
+
+        self.assertIn('"@type": "BlogPosting"', html)
+        self.assertIn('"headline": "Cinque Terre"', html)
+        self.assertIn('"@id": "http://testserver/blog/{}/"'.format(self.post.pk), html)
+        self.assertIn('<meta property="article:published_time"', html)
+        self.assertIn('<meta property="og:type" content="article">', html)
+
+    def test_a_profile_is_a_person_page(self):
+        html = self.head(self.author.profile.get_absolute_url())
+
+        self.assertIn('"@type": "ProfilePage"', html)
+        self.assertIn('"@type": "Person"', html)
+        self.assertIn('"description": "Writes about the sea."', html)
+        self.assertIn('<meta property="og:type" content="profile">', html)
+
+    def test_a_search_result_is_not_indexed(self):
+        html = self.head(reverse('blog:search'), data={'s': 'Cinque'})
+
+        self.assertIn('<meta name="robots" content="noindex, follow">', html)
+
+    def test_wwww_is_redirected_to_the_bare_host(self):
+        with override_settings(ALLOWED_HOSTS=['testserver', 'www.testserver']):
+            response = self.client.get('/', HTTP_HOST='www.testserver')
+
+        self.assertEqual(response.status_code, 301)
+        self.assertEqual(response['Location'], 'http://testserver/')
+
+    def test_the_bare_host_is_not_redirected(self):
+        response = self.client.get('/')
+
+        self.assertEqual(response.status_code, 200)
+
+    def test_analytics_is_absent_until_an_id_is_configured(self):
+        self.assertNotIn('googletagmanager', self.head(reverse('website:index')))
+
+        with override_settings(GOOGLE_ANALYTICS_ID='G-TEST123'):
+            html = self.head(reverse('website:index'))
+
+        self.assertIn('googletagmanager.com/gtag/js?id=G-TEST123', html)
+
+    def test_the_fonts_are_not_loaded_from_google(self):
+        html = self.head(reverse('website:index'))
+
+        self.assertNotIn('fonts.googleapis.com', html)
+        self.assertNotIn('fonts.googleapis.com', Path('statics/css/style.css').read_text())
+        self.assertIn('webfonts/rubik-latin.woff2', html)

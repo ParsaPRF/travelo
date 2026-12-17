@@ -1,4 +1,5 @@
 {% load static %}
+{% load website_tags %}
 <div class="recent_trip_area">
     <div class="container">
         <div class="row justify-content-center">
@@ -13,7 +14,7 @@
             <div class="col-lg-4 col-md-6">
                 <div class="single_trip">
                     <div class="thumb">
-                        <img src="{{ post.image_url }}" alt="{{ post.title }}" loading="lazy">
+                        <img src="{{ post.image_url }}" srcset="{{ post.image_url|srcset }}" sizes="(min-width: 1200px) 400px, (min-width: 768px) 33vw, 100vw" width="1600" height="900" alt="{{ post.title }}" loading="lazy" decoding="async">
                     </div>
                     <div class="info">
                         <div class="date">

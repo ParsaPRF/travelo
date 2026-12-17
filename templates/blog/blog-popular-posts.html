@@ -1,9 +1,10 @@
+{% load website_tags %}
 {% for post in posts %}
 <div class="card blog_mini_card">
     <div class="row g-0 align-items-center">
         <div class="col-4">
             <a href="{{ post.get_absolute_url }}" aria-hidden="true" tabindex="-1">
-                <img src="{{ post.image_url }}" alt="{{ post.title }}" class="blog_mini_thumb" loading="lazy">
+                <img src="{{ post.image_url }}" srcset="{{ post.image_url|srcset }}" sizes="140px" width="1600" height="900" alt="{{ post.title }}" class="blog_mini_thumb" loading="lazy" decoding="async">
             </a>
         </div>
         <div class="col-8">

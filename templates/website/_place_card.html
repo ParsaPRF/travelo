@@ -1,7 +1,8 @@
+{% load website_tags %}
 <div class="col-lg-4 col-md-6 d-flex">
     <article class="single_place w-100 d-flex flex-column">
         <div class="thumb">
-            <img src="{{ post.image_url }}" alt="{{ post.title }}" loading="lazy">
+            <img src="{{ post.image_url }}" srcset="{{ post.image_url|srcset }}" sizes="(min-width: 1200px) 400px, (min-width: 768px) 33vw, 100vw" width="1600" height="900" alt="{{ post.title }}" loading="lazy" decoding="async">
             {% with category=post.category.first %}
             {% if category %}<span class="prise">{{ category.name }}</span>{% endif %}
             {% endwith %}
@@ -10,7 +11,7 @@
             <h3><a href="{{ post.get_absolute_url }}">{{ post.title }}</a></h3>
             <p class="place_author">
                 {% if post.author.profile.avatar %}
-                <img class="place_author_avatar" src="{{ post.author.profile.avatar.url }}" alt="" loading="lazy">
+                <img class="place_author_avatar" src="{{ post.author.profile.avatar.url }}" srcset="{{ post.author.profile.avatar|srcset }}" sizes="24px" width="512" height="512" alt="" loading="lazy">
                 {% else %}
                 <i class="fa-regular fa-user"></i>
                 {% endif %}
