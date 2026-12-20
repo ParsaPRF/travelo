@@ -1,3 +1,4 @@
+import json
 import io
 import re
 import shutil
@@ -750,6 +751,29 @@ class SeoHeadTests(TestCase):
         self.assertIn('"@id": "http://testserver/blog/{}/"'.format(self.post.pk), html)
         self.assertIn('<meta property="article:published_time"', html)
         self.assertIn('<meta property="og:type" content="article">', html)
+
+    def test_article_breadcrumbs(self):
+        self.post.title = 'A "trip" & a walk'
+        self.post.save()
+        page = self.head(self.post.get_absolute_url())
+        scripts = re.findall(r'<script type="application/ld\+json">(.*?)</script>', page, re.S)
+        trail = next(x for x in map(json.loads, scripts) if x.get('@type') == 'BreadcrumbList')
+        items = trail['itemListElement']
+        self.assertEqual(items[1]['item'], 'http://testserver/blog/')
+        self.assertEqual(items[2]['name'], self.post.title)
+
+    def test_sitemap_includes_only_public_stories_and_their_topics(self):
+        from blog.models import Category
+        parent = Category.objects.create(name='Destinations')
+        self.post.category.add(Category.objects.create(name='Italy', parent=parent))
+        xml = self.head('/sitemap.xml')
+        for path in ['/blog/category/Italy/', '/blog/category/Destinations/', self.post.get_absolute_url()]:
+            self.assertIn(path, xml)
+        self.post.login_require = True
+        self.post.save()
+        xml = self.head('/sitemap.xml')
+        self.assertNotIn(self.post.get_absolute_url(), xml)
+        self.assertNotIn('/blog/category/', xml)
 
     def test_a_profile_is_a_person_page(self):
         html = self.head(self.author.profile.get_absolute_url())

@@ -22,11 +22,13 @@
             "image": ["{{ seo_image|default:seo.image|escapejs }}"],
             {% if post.published_date %}"datePublished": "{{ post.published_date|date:'c' }}",{% endif %}
             {% if post.updated_date > post.published_date %}"dateModified": "{{ post.updated_date|date:'c' }}",{% endif %}
+            {% if post.author %}
             "author": {
                 "@type": "Person",
                 "name": "{{ post.author.profile.display_name|escapejs }}",
                 "url": "{{ author_url|escapejs }}"
             },
+            {% endif %}
             "publisher": {
                 "@type": "Organization",
                 "name": "{{ seo.site_name|escapejs }}",
@@ -40,7 +42,19 @@
                 "@id": "{{ seo.canonical|escapejs }}"
             },
             "inLanguage": "en",
-            "isAccessibleForFree": true
+            "isAccessibleForFree": {% if post.login_require or post.is_private %}false{% else %}true{% endif %}
+        }
+    </script>
+    {% url 'blog:index' as blog_path %}
+    <script type="application/ld+json">
+        {
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+                {"@type": "ListItem", "position": 1, "name": "Home", "item": "{{ seo.site_url|escapejs }}"},
+                {"@type": "ListItem", "position": 2, "name": "Blog", "item": "{{ seo.site_url|escapejs }}{{ blog_path|slice:'1:'|escapejs }}"},
+                {"@type": "ListItem", "position": 3, "name": "{{ post.title|escapejs }}"}
+            ]
         }
     </script>
 {% endblock %}

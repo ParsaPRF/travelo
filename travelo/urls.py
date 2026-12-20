@@ -7,12 +7,13 @@ from django.urls import include, path, re_path
 from django.views.generic import RedirectView
 from django.views.static import serve
 
-from blog.sitemaps import BlogSitemap
+from blog.sitemaps import BlogSitemap, CategorySitemap
 from website.sitemaps import StaticViewSitemap
 
 sitemaps = {
     'static': StaticViewSitemap,
     'blog': BlogSitemap,
+    'topics': CategorySitemap,
 }
 
 urlpatterns = [

@@ -269,6 +269,7 @@ def blog_single(request, pid):
         'seo_title': post.title,
         'seo_description': excerpt(post.content, 30),
         'seo_image': request.build_absolute_uri(post.image_url) if post.image else '',
+        'robots': 'noindex, nofollow' if post.is_private or post.login_require else 'index, follow',
         'og_type': 'article',
         'author_url': request.build_absolute_uri(post.author.profile.get_absolute_url())
                       if post.author else '',
