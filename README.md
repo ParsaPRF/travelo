@@ -96,18 +96,8 @@ Shared settings live in [travelo/settings.py](travelo/settings.py).
 By default, `manage.py` loads [development settings](travelo/setting/dev.py)
 and the WSGI entry point loads [production settings](travelo/setting/prod.py).
 
-Before deploying, review [.env.example](.env.example) and [DEPLOY.md](DEPLOY.md).
-Set `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS` and `SITE_DOMAIN` for your host.
-Use a separate production database and persistent storage for uploads.
-Back up existing data before updating a checkout. Git tracks the demo
-database and sample uploads, so keep live data outside the checkout.
-
-With production settings and the correct database configured, run the deployment
-checks before starting the application.
-
-```bash
-python manage.py check --deploy --settings=travelo.setting.prod
-```
+For production settings, backups and host-specific instructions, see the
+[deployment guide](deploy/README.md).
 
 ## Image credits
 

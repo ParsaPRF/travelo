@@ -1,10 +1,9 @@
-# Deploying travelo on Hestia CP
+# Travelo on HestiaCP
 
-This is the setup that runs on the live server: Hestia CP manages the domain,
-the certificate, the database and the firewall, gunicorn runs the app as a
-systemd service, and nginx proxies the domain to its socket.
+HestiaCP manages the domain and TLS certificate. Nginx forwards requests
+to Gunicorn over a Unix socket.
 
-The two files next to this one are the only Hestia specific bits:
+## Templates and service
 
 | File | Goes to |
 |---|---|
@@ -12,8 +11,8 @@ The two files next to this one are the only Hestia specific bits:
 | `travelo.stpl` | `/usr/local/hestia/data/templates/web/nginx/php-fpm/travelo.stpl` |
 | `travelo.service` | `/etc/systemd/system/travelo.service` |
 
-Hestia domains are generated from those templates, so editing the generated
-`nginx.conf` by hand is pointless, it is rewritten on every rebuild.
+Edit the templates before rebuilding the domain. Hestia overwrites the
+generated Nginx configuration on each rebuild.
 
 ## 1. Packages
 

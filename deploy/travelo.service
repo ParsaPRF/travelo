@@ -1,6 +1,6 @@
 # /etc/systemd/system/travelo.service
 #
-# gunicorn behind nginx, see the VPS section of DEPLOY.md. The app reads its own
+# Gunicorn behind Nginx. See deploy/README.md. The app reads its own
 # .env through travelo/settings.py (BASE_DIR is derived from the settings file),
 # so no EnvironmentFile is needed here. Replace /srv/travelo if you put the code
 # somewhere else.
