@@ -1,14 +1,7 @@
-"""Small variants of the pictures people upload.
+"""Build responsive images for post covers and avatars.
 
-A cover photo arrives at 1600px wide and a phone draws it inside a card of
-400px: sending the whole file costs the reader three times the bytes for a
-picture they cannot see in more detail. The same is true of an avatar drawn at
-22px.
-
-So every picture gets a few widths next to the original, named
-`<stem>.w<width>.jpg`, made once by `manage.py make_image_variants` and reused
-after that. The templates ask for a `srcset` and the browser picks the one it
-needs; a browser that does not understand `srcset` still gets the original.
+Run `make_image_variants` to generate <stem>.w<width>.jpg files alongside
+each original. Templates use the variants in srcset and the original as src.
 """
 
 import os

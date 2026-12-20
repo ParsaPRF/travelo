@@ -1,14 +1,4 @@
-"""A few more people on the site, so the blog does not look like a one man show.
-
-`seed_demo` builds the minimal set (an editor and two writers) that the home
-page and the tests need. This command adds a wider community on top of it: some
-people write, some only read, a few follow each other and a couple are islands
-with no followers at all - which is exactly what a real site looks like.
-
-Nothing is deleted and nothing that exists is overwritten: every row is created
-once, so running the command again is a no-op. The password of every demo
-account is `1234`, like the accounts `seed_demo` makes.
-"""
+"""Add sample authors, readers, stories and follows to a local demo database."""
 import random
 from datetime import timedelta
 from pathlib import Path

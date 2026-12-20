@@ -1,10 +1,4 @@
-"""One host, one URL: everything else is a redirect.
-
-The site answers on both `theparsafatholahi.ir` and `www.theparsafatholahi.ir`
-because nginx serves the same server block for both. Two hosts for the same
-pages split the ranking signals and make the canonical tag a suggestion instead
-of a fact, so the app puts a 301 in front of the second one.
-"""
+"""Redirect www requests to the bare domain while preserving the path and query."""
 
 from django.http import HttpResponsePermanentRedirect
 

@@ -1,25 +1,23 @@
-# Deploying travelo
+# Deploying Travelo
 
-The project is ready for production as is: `travelo/setting/prod.py` turns off
-debug, refuses to boot without a secret key and a host list, and pulls whitenoise
-in front of the static files. Everything it needs comes from environment
-variables, which `travelo/settings.py` also reads out of a `.env` file in the
-project root (handy on cPanel, where exporting variables is awkward).
-
-Two entry points exist:
+Choose the setup that matches your host. Both use
+[`travelo.setting.prod`](travelo/setting/prod.py). Set `DJANGO_SECRET_KEY` and
+`DJANGO_ALLOWED_HOSTS` before starting the application. Django reads these
+from the environment or a local `.env` file in the project root.
 
 | Server | Entry point |
 |---|---|
 | cPanel "Setup Python App" (Passenger) | `passenger_wsgi.py`, callable `application` |
 | gunicorn on a VPS | `travelo.wsgi:application` (see `Procfile`) |
 
-The `deploy/` folder holds the pieces for the VPS route and was checked with
-`systemd-analyze verify` and `nginx -t`: a systemd unit, an nginx server block
-and a small update script.
+The [deploy directory](deploy/) contains the systemd unit, Nginx
+configuration and update script for a VPS.
 
-Two things are deliberately not in git: `db.sqlite3` and `media/`. A fresh
-server gets its data from `migrate` plus, if you want the demo content,
-`manage.py seed_demo` (it copies the photos out of `statics/img/` itself).
+> [!WARNING]
+> Git tracks the demo database and sample uploads. Use a separate production
+> database and persistent media storage. Back up both before updating an
+> existing installation. Keep demo commands off production servers because
+> `seed_demo` resets passwords and roles on matching accounts.
 
 ## cPanel
 
@@ -97,10 +95,8 @@ mkdir -p media
 python manage.py createsuperuser
 ```
 
-`python manage.py seed_demo` adds the demo posts, comments and photos instead of
-an empty site. Note that `django_site` gets its domain from `SITE_DOMAIN` during
-the migration, so set that variable before `migrate`; it can be changed later in
-the admin under Sites.
+Set `SITE_DOMAIN` before the first migration. For an existing database,
+check the domain under **Sites** in Django admin.
 
 ### 6. Reload and look at it
 
@@ -159,8 +155,8 @@ pip install pymysql
 DB_USE_PYMYSQL=True
 ```
 
-Then rerun `python manage.py migrate` and, if you want the demo content,
-`python manage.py seed_demo`. The sqlite file is simply ignored from then on.
+Run `python manage.py migrate` to create the MySQL tables. This step does
+not copy existing records from SQLite.
 
 ## Email
 
@@ -340,7 +336,6 @@ sudo -u travelo .venv/bin/python manage.py migrate
 sudo -u travelo .venv/bin/python manage.py collectstatic --noinput
 sudo -u travelo mkdir -p media
 sudo -u travelo .venv/bin/python manage.py createsuperuser
-sudo -u travelo .venv/bin/python manage.py seed_demo   # optional demo content
 ```
 
 **5. gunicorn under systemd:**

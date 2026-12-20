@@ -14,8 +14,7 @@ from .passwords import warnings_for
 
 User = get_user_model()
 
-# Which pending signup this browser is in the middle of. The code alone does
-# not say whose it is, and signing up in two tabs must not confuse the two.
+# Bind the verification code to the pending signup in this session.
 PENDING_SESSION_KEY = 'pending_signup_id'
 
 logger = logging.getLogger(__name__)
@@ -64,7 +63,6 @@ def login_view(request):
         identifier = form.cleaned_data['identifier'].strip()
         password = form.cleaned_data['password']
 
-        # people can log in with either their username or their email address
         user_obj = User.objects.filter(email__iexact=identifier).order_by('id').first()
         username = user_obj.username if user_obj else identifier
 
@@ -73,9 +71,7 @@ def login_view(request):
             login(request, user)
             return redirect('website:index')
 
-        # An unconfirmed signup has no User row yet, so authenticate() says no.
-        # If this is that person and the password is right, take them back to
-        # the code instead of leaving them with a dead signup.
+        # Pending signups have no User row yet. Resume verification after a password match.
         pending = (
             PendingSignup.objects.filter(email__iexact=identifier).first()
             or PendingSignup.objects.filter(username=identifier).first()
@@ -115,8 +111,7 @@ def signup_view(request):
             email = form.cleaned_data['email']
             PendingSignup.purge_stale()
 
-            # same address signed up before but never confirmed: update that
-            # row instead of piling up a second one, the old code dies with it
+            # Replace the previous code when the same address signs up again.
             pending = PendingSignup.objects.filter(email__iexact=email).first()
             if pending is None:
                 pending = PendingSignup(username=username, email=email)
@@ -139,7 +134,6 @@ def signup_view(request):
                     f'to {email} to finish it.',
                 )
 
-            # a weak pick is advice, not a rejection; the code page shows it
             for line in warnings_for(form.cleaned_data['password1'], username, email):
                 messages.warning(request, line)
 
@@ -166,7 +160,7 @@ def verify_email_view(request):
                 try:
                     user = pending.create_user()
                 except IntegrityError:
-                    # the username or address was taken while they were away
+                    # Another signup may have claimed the username or email during verification.
                     pending.delete()
                     request.session.pop(PENDING_SESSION_KEY, None)
                     messages.error(
@@ -214,7 +208,7 @@ def resend_code_view(request):
         messages.error(request, 'Start with the sign up form, there is no code to resend.')
         return redirect('accounts:signup')
 
-    # a locked row needs a new code right away, otherwise the person is stuck
+    # Locked signups can request a replacement code immediately.
     if not (pending.can_resend or pending.is_locked):
         messages.error(
             request,

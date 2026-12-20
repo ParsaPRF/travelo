@@ -1,8 +1,4 @@
-"""The pages a logged in person gets for their own profile and posts.
-
-Everything here is scoped to `request.user`: the URLs carry post ids, so
-every lookup repeats the author filter instead of trusting the number.
-"""
+"""Author dashboard views. Scope post lookups to the signed-in author."""
 from django.contrib import messages
 from django.contrib.auth import update_session_auth_hash
 from django.contrib.auth.decorators import login_required
@@ -59,9 +55,7 @@ def _private_posts(user):
 
 def _post_counts(user):
     posts = Post.objects.filter(author=user)
-    # everything that is not live or scheduled is a draft. Going through pks
-    # keeps a row whose status says published but has no date, a NULL
-    # comparison would count it twice.
+    # Exclude by ID so posts without a publication date still count as drafts.
     live = _live_posts(user).values('pk')
     scheduled = _scheduled_posts(user).values('pk')
     private = _private_posts(user).values('pk')

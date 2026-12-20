@@ -19,7 +19,6 @@ from blog.models import Comment, Post, PostLike, PostReview
 
 
 def excerpt(text, word_limit=20):
-    # strip the editor html first, a card should not show half a tag
     plain = ' '.join(strip_tags(str(text).replace('<', ' <')).split())
     words = plain.split()
     if len(words) > word_limit:
@@ -47,7 +46,6 @@ def visible_post(request, pk):
 
 
 def published_posts():
-    # only posts that are published, already dated, and not marked private
     return Post.objects.filter(
         status=True, published_date__lte=timezone.now(), is_private=False
     )
@@ -72,13 +70,12 @@ def blog_view(request, **kwargs):
 
     cat_name = kwargs.get('cat_name')
     if cat_name is not None:
-        # a parent category ("Destinations") also brings its countries along
+        # Include child categories in the parent archive.
         posts = posts.filter(Q(category__name=cat_name) | Q(category__parent__name=cat_name))
 
     author = None
     author_username = kwargs.get('author_username')
     if author_username is not None:
-        # an unknown name is a 404, not an empty list that looks like a blog
         author = get_object_or_404(get_user_model(), username=author_username)
         posts = posts.filter(author=author)
 
@@ -86,12 +83,11 @@ def blog_view(request, **kwargs):
     if tag_name is not None:
         posts = posts.filter(tags__name__in=[tag_name])
 
-    # distinct() because filtering on a many-to-many returns the post twice
+    # A post can match more than one category in the same archive.
     posts = posts.distinct()
 
-    # same newest-first order on every page, so a page boundary can't shuffle
+    # Break timestamp ties by primary key for stable pagination.
     posts = posts.order_by('-created_date', '-pk')
-    # the profile shows a grid, so it fits more than the reading list does
     paginator = Paginator(posts, 6 if author is not None else 3)
     page_obj = paginator.get_page(request.GET.get('page'))
 
@@ -99,8 +95,6 @@ def blog_view(request, **kwargs):
         post.excerpt_text = excerpt(post.content, 30)
 
     if author is not None:
-        # the author page is a profile, like the one on YouTube: who it is,
-        # the numbers, a follow button, then the stories that are public
         is_self = request.user.is_authenticated and request.user == author
         is_following = follows_you = False
         if request.user.is_authenticated and not is_self:
@@ -121,7 +115,6 @@ def blog_view(request, **kwargs):
             'is_following': is_following,
             'follows_you': follows_you,
             'is_self': is_self,
-            # the share card of a profile is the person, not the site
             **archive_metadata(request, page_obj, profile.display_name,
                                profile.bio or f'Travel stories by {profile.display_name} on Travelo.'),
             'seo_image': request.build_absolute_uri(profile.avatar.url) if profile.avatar else '',
@@ -135,7 +128,6 @@ def blog_view(request, **kwargs):
         'author': author,
         'tag_name': tag_name,
     }
-    # a filtered list is its own page: the title says what it holds
     if cat_name:
         context['seo_title'] = 'Stories about {}'.format(cat_name)
         context['seo_description'] = (
@@ -170,7 +162,6 @@ def blog_following(request):
         'posts': page_obj,
         'following': True,
         'following_count': request.user.following.count(),
-        # behind the login, so there is nothing for a crawler to index
         'robots': 'noindex, nofollow',
         'seo_title': 'From people you follow',
     })
@@ -188,11 +179,9 @@ def blog_single(request, pid):
         form = CommentForm(request.POST, post=post, user=request.user)
         if form.is_valid():
             comment = form.save(commit=False)
-            # the post comes from the url, not the form
             comment.post = post
             if request.user.is_authenticated:
-                # like a comment box on YouTube: the account is the identity,
-                # and the stars go straight into the post rating
+                # Use the signed-in account for attribution, regardless of submitted fields.
                 comment.user = request.user
                 comment.name = comment.display_name
                 comment.email = request.user.email
@@ -226,7 +215,7 @@ def blog_single(request, pid):
     else:
         form = CommentForm(post=post, user=request.user)
 
-    # count a view once per session so a refresh does not inflate the counter
+    # Count each post once per session.
     counted = request.session.get('counted_posts', [])
     if post.id not in counted:
         Post.objects.filter(pk=post.pk).update(counted_views=F('counted_views') + 1)
@@ -265,7 +254,6 @@ def blog_single(request, pid):
         'my_review': my_review,
         'star_choices': PostReview.STARS,
         'can_review': post.author_id != request.user.id,
-        # what a crawler and a share card need to know about this one page
         'seo_title': post.title,
         'seo_description': excerpt(post.content, 30),
         'seo_image': request.build_absolute_uri(post.image_url) if post.image else '',
@@ -338,14 +326,13 @@ def blog_search(request):
     query = request.GET.get('s', '').strip()
     posts = with_feedback(published_posts())
     if query:
-        # title or content
         posts = posts.filter(title__icontains=query) | posts.filter(content__icontains=query)
     posts = posts.distinct()
 
     for post in posts:
         post.excerpt_text = excerpt(post.content, 30)
 
-    # same newest-first order on every page, so a page boundary can't shuffle
+    # Match the archive ordering for stable pagination.
     posts = posts.order_by('-created_date', '-pk')
     paginator = Paginator(posts, 3)
     page_obj = paginator.get_page(request.GET.get('page'))
@@ -353,7 +340,6 @@ def blog_search(request):
     context = {
         'posts': page_obj,
         'query': query,
-        # a result page is a view of the archive, not a page of its own
         'robots': 'noindex, follow',
         'seo_title': 'Search: {}'.format(query) if query else 'Search',
     }

@@ -1,11 +1,4 @@
-"""The comment form has two shapes.
-
-A signed in reader writes the text and picks the stars - the name and the face
-of the comment come from the account, like the comment box on YouTube. A
-visitor still writes a name and an email, and has to prove the address before
-the comment is stored as a real one; if that email belongs to an account, the
-comment ends up attached to it and shows the account's name instead.
-"""
+"""Comment forms use the signed-in profile or request guest contact details."""
 from django import forms
 
 from blog.models import Comment, STAR_CHOICES

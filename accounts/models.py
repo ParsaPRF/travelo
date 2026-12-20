@@ -1,11 +1,4 @@
-"""Models of the accounts app.
-
-Signing up is deliberately two steps. The form only stores a PendingSignup
-with a hashed code; the User itself is created when that code comes back from
-the mailbox. A half-finished signup is therefore not a User at all, which
-keeps `is_active=False` accounts, half-owned usernames and "this email is
-already registered" dead ends out of the picture.
-"""
+"""Store pending signups separately until the email code is verified."""
 import secrets
 from datetime import timedelta
 

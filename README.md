@@ -1,21 +1,16 @@
 # Travelo
 
-Travelo is a travel blog built with Django 5.2. Readers can explore destinations,
-follow writers and rate stories. Authors can draft posts, schedule publication
-and moderate comments from their dashboard.
+Travelo is a Django 5.2 blog for sharing trip reports. A reader can browse
+stories by country, follow a writer and see that writer’s latest posts on the
+homepage. Writers use the dashboard to schedule posts and answer comments.
 
-[Deployment guide](DEPLOY.md)
-
-**Template credit** — The front end is adapted from the
-[Travelo HTML template by Colorlib](https://colorlib.com/wp/template/travelo/).
-The Django templates connect the original design to posts, profiles and the
-author dashboard.
+The design comes from [Colorlib’s Travelo template](https://colorlib.com/wp/template/travelo/).
 
 ## Run locally
 
-The following setup was tested with Python 3.12. You need Git and Python with
-`venv` and `pip`. The default development configuration uses SQLite and prints
-email to the terminal, so you can try the site without configuring SMTP.
+These commands use Git and Python 3.12. The development server uses SQLite.
+When you sign up locally, look for the verification code in the terminal
+where you started Django.
 
 ```bash
 git clone https://github.com/ParsaPRF/travelo.git
@@ -65,7 +60,7 @@ before committing and stage source files explicitly.
 | `/blog/` | Search titles and content, browse tags and explore categories. A parent category also includes stories in its child categories. |
 | `/blog/author/<username>/` | View a writer’s bio, public stories and follower counts. Signed-in readers can follow other authors. |
 | `/blog/following/` | Read a personalized feed. The homepage also shows the latest stories from followed writers. |
-|  `/accounts/signup/`, `/accounts/login/` | Sign up with an email verification code, sign in and request a password reset. |
+| `/accounts/signup/`, `/accounts/login/` | Sign up with an email verification code, sign in and request a password reset. |
 | `/dashboard/` | Edit a profile, manage drafts, schedule posts, set visibility, moderate comments and reply to readers. |
 | `/contact/` | Send a message through a CAPTCHA-protected form. |
 
@@ -104,8 +99,8 @@ and the WSGI entry point loads [production settings](travelo/setting/prod.py).
 Before deploying, review [.env.example](.env.example) and [DEPLOY.md](DEPLOY.md).
 Set `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS` and `SITE_DOMAIN` for your host.
 Use a separate production database and persistent storage for uploads.
-Back up existing data before updating a checkout. The repository tracks
-`db.sqlite3` and some media files even where older deployment notes say otherwise.
+Back up existing data before updating a checkout. Git tracks the demo
+database and sample uploads, so keep live data outside the checkout.
 
 With production settings and the correct database configured, run the deployment
 checks before starting the application.

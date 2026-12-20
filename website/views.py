@@ -13,16 +13,14 @@ from blog.views import excerpt, with_feedback
 from website.forms import ContactForm, NewsletterForm
 from website.models import Testimonial
 
-# the clip behind the "Enjoy Video" block
 VIDEO_URL = 'https://www.youtube.com/watch?v=f59dDEk57i0'
 
-# the quote carousel: how many slides at most, and what counts as a fresh story
 MAX_TESTIMONIALS = 6
 NEW_POST_DAYS = 30
 
 
 def published_posts():
-    # same rule as the blog app: published flag, a date in the past, no privacy
+    # Keep homepage visibility in sync with blog.views.published_posts.
     return Post.objects.filter(
         status=True, published_date__lte=timezone.now(), is_private=False
     )
@@ -36,7 +34,6 @@ def youtube_id(url):
 
 
 def destination_cards(limit=6):
-    # one card per category, most viewed first
     cards = []
     categories = (
         Category.objects
@@ -110,8 +107,6 @@ def index_view(request):
     for post in popular_places:
         post.excerpt_text = excerpt(post.content, 18)
 
-    # logged in readers get a feed of the people they follow, on top of the
-    # usual "most read" list
     following_posts = []
     following_count = 0
     if request.user.is_authenticated:
@@ -134,8 +129,6 @@ def index_view(request):
         'video_url': VIDEO_URL,
         'video_id': youtube_id(VIDEO_URL),
         'posts_count': published_posts().count(),
-        # the front page is the site itself; the sentence names the countries
-        # it links to, so it is not the same text on every page
         'seo_title': 'Travel Stories, Destinations and Trip Ideas | Travelo',
         'seo_description': site_description(destinations),
     }
@@ -177,5 +170,4 @@ def newsletter_view(request):
         else:
             messages.error(request, 'That email could not be subscribed.')
 
-    # a plain GET (or a direct visit) just goes back home instead of crashing
     return redirect('website:index')
