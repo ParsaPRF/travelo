@@ -53,6 +53,20 @@ def published_posts():
     )
 
 
+def archive_metadata(request, page, title, description):
+    url = request.build_absolute_uri(request.path)
+    if page.number > 1:
+        url += f'?page={page.number}'
+        title += f' - Page {page.number}'
+        description = f'Page {page.number}. {description}'
+    return {
+        'seo_title': title,
+        'seo_description': description,
+        'seo_canonical': url,
+        'robots': 'index, follow' if page.paginator.count else 'noindex, follow',
+    }
+
+
 def blog_view(request, **kwargs):
     posts = with_feedback(published_posts())
 
@@ -75,14 +89,14 @@ def blog_view(request, **kwargs):
     # distinct() because filtering on a many-to-many returns the post twice
     posts = posts.distinct()
 
-    for post in posts:
-        post.excerpt_text = excerpt(post.content, 30)
-
     # same newest-first order on every page, so a page boundary can't shuffle
     posts = posts.order_by('-created_date', '-pk')
     # the profile shows a grid, so it fits more than the reading list does
     paginator = Paginator(posts, 6 if author is not None else 3)
     page_obj = paginator.get_page(request.GET.get('page'))
+
+    for post in page_obj:
+        post.excerpt_text = excerpt(post.content, 30)
 
     if author is not None:
         # the author page is a profile, like the one on YouTube: who it is,
@@ -108,8 +122,8 @@ def blog_view(request, **kwargs):
             'follows_you': follows_you,
             'is_self': is_self,
             # the share card of a profile is the person, not the site
-            'seo_title': profile.display_name,
-            'seo_description': profile.bio or 'The stories {} published on Travelo.'.format(profile.display_name),
+            **archive_metadata(request, page_obj, profile.display_name,
+                               profile.bio or f'Travel stories by {profile.display_name} on Travelo.'),
             'seo_image': request.build_absolute_uri(profile.avatar.url) if profile.avatar else '',
             'og_type': 'profile',
         })
@@ -129,7 +143,12 @@ def blog_view(request, **kwargs):
             'and what we would do differently.'.format(cat_name)
         )
     elif tag_name:
-        context['seo_title'] = 'Stories tagged {}'.format(tag_name)
+        context['seo_title'] = f'Stories tagged {tag_name}'
+        context['seo_description'] = f'Explore travel stories tagged {tag_name} on Travelo, with routes and tips from our writers.'
+    else:
+        context['seo_title'] = 'Travel Blog and Trip Reports'
+        context['seo_description'] = 'Read the latest Travelo trip reports, from city walks to mountain camps, with routes, places to stay and tips from the road.'
+    context.update(archive_metadata(request, page_obj, context['seo_title'], context['seo_description']))
     return render(request, 'blog/blog-home.html', context)
 
 

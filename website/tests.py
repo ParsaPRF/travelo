@@ -709,6 +709,22 @@ class SeoHeadTests(TestCase):
         self.assertEqual(response.status_code, 200)
         return response.content.decode()
 
+    def test_archive_canonical_retains_only_the_page(self):
+        for i in range(3):
+            Post.objects.create(author=self.author, title=f'Trip {i}', content='Trip',
+                                status=True, published_date=timezone.now())
+        html = self.head('/blog/', data={'page': '2', 'utm_source': 'mail'})
+        self.assertIn('rel="canonical" href="http://testserver/blog/?page=2"', html)
+        self.assertIn('property="og:url" content="http://testserver/blog/?page=2"', html)
+        self.assertIn('Page 2 - Travelo</title>', html)
+        self.assertNotIn('?page=1"', self.head('/blog/?page=1').split('</head>')[0])
+
+    def test_public_page_headings_and_empty_archive(self):
+        for path in ['/', '/about/', '/contact/', '/blog/']:
+            self.assertEqual(self.head(path).count('<h1'), 1, path)
+        self.assertIn('noindex, follow', self.head('/blog/tag/missing/'))
+        self.assertIn('/blog/</loc>', self.head('/sitemap.xml'))
+
     def test_the_home_page_names_the_site_and_the_places(self):
         html = self.head(reverse('website:index'))
 

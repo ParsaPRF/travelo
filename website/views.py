@@ -96,7 +96,7 @@ def site_description(destinations):
         return settings.SITE_DESCRIPTION
     if len(names) == 1:
         return 'Travel stories about {}: where we stayed and what we would do differently.'.format(names[0])
-    return 'Travel stories about {} and more: where we stayed and what we would do differently next time.'.format(
+    return 'Travel stories about {}: where we stayed and what we would do differently next time.'.format(
         ', '.join(names[:-1]) + ' and ' + names[-1]
     )
 
@@ -136,7 +136,7 @@ def index_view(request):
         'posts_count': published_posts().count(),
         # the front page is the site itself; the sentence names the countries
         # it links to, so it is not the same text on every page
-        'seo_title': 'Travelo - stories from the road',
+        'seo_title': 'Travel Stories, Destinations and Trip Ideas | Travelo',
         'seo_description': site_description(destinations),
     }
     return render(request, 'website/index.html', context)
@@ -161,7 +161,11 @@ def contact_view(request):
     else:
         form = ContactForm()
 
-    return render(request, 'website/contact.html', {'form': form})
+    return render(request, 'website/contact.html', {
+        'form': form,
+        'seo_title': 'Contact Travelo',
+        'seo_description': 'Ask the Travelo team about a destination, suggest a travel story or send feedback using our contact form.',
+    })
 
 
 def newsletter_view(request):

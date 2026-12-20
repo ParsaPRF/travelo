@@ -19,8 +19,9 @@
             "@type": "BlogPosting",
             "headline": "{{ post.title|escapejs }}",
             "description": "{{ seo_description|escapejs }}",
-            "image": ["{{ seo_image|escapejs }}"],
+            "image": ["{{ seo_image|default:seo.image|escapejs }}"],
             {% if post.published_date %}"datePublished": "{{ post.published_date|date:'c' }}",{% endif %}
+            {% if post.updated_date > post.published_date %}"dateModified": "{{ post.updated_date|date:'c' }}",{% endif %}
             "author": {
                 "@type": "Person",
                 "name": "{{ post.author.profile.display_name|escapejs }}",

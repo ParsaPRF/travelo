@@ -2,14 +2,14 @@
 {% load blog_tags %}
 {% load website_tags %}
 
-{% block title %}Blog - Travelo{% endblock %}
+{% block title %}{{ seo_title }} - Travelo{% endblock %}
 
 {% block content %}
 <div class="slider_area blog_hero">
     <div class="single_slider d-flex align-items-center slider_bg_1">
         <div class="container">
             <div class="blog_hero_text">
-                <h1>Our Blog</h1>
+                <h1>{{ seo_title|truncatechars:80 }}</h1>
                 <p><a href="{% url 'website:index' %}">Home</a> / Blog</p>
             </div>
         </div>

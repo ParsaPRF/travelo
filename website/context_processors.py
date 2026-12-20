@@ -17,8 +17,7 @@ def seo(request):
     `seo_image`, `og_type`, `seo_canonical` or `robots` in their context.
     """
     site_url = request.build_absolute_uri('/')
-    # the canonical url drops the query string: ?utm=... and ?page=2 are the
-    # same page to a crawler, and the page itself says so
+    # Archive views add the normalized page number when needed.
     canonical = request.build_absolute_uri(request.path)
     share = '{}blog/italy.jpg'.format(settings.MEDIA_URL)
     return {

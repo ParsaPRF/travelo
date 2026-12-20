@@ -15,7 +15,7 @@ class BlogSitemap(Sitemap):
         )
 
     def lastmod(self, obj):
-        return obj.published_date or obj.updated_date
+        return max(obj.published_date, obj.updated_date)
 
     def location(self, item):
         return reverse('blog:single', kwargs={'pid': item.id})

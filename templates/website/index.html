@@ -2,7 +2,7 @@
 {% load static %}
 {% load website_tags %}
 
-{% block title %}Home - Travelo{% endblock %}
+{% block title %}{{ seo_title }}{% endblock %}
 
 {% block extra_head %}
     {% comment %}
@@ -67,7 +67,7 @@
         <div class="row justify-content-center">
             <div class="col-lg-6">
                 <div class="section_title text-center mb_70">
-                    <h3>Popular Destination</h3>
+                    <h1 class="h3">Travel Stories by Destination</h1>
                     <p>Where our stories actually take place. {{ posts_count }} published stories so far.</p>
                 </div>
             </div>
@@ -165,7 +165,7 @@
         <div class="row justify-content-center">
             <div class="col-lg-6">
                 <div class="section_title text-center mb_70">
-                    <h3>Popular Places</h3>
+                    <h2 class="h3">Popular Places</h2>
                     <p>The most read stories on Travelo right now.</p>
                 </div>
             </div>
@@ -284,7 +284,7 @@
         <div class="row justify-content-center">
             <div class="col-lg-6">
                 <div class="section_title text-center mb_70">
-                    <h3>Recent Trips</h3>
+                    <h2 class="h3">Recent Trips</h2>
                     <p>The newest stories from the blog.</p>
                 </div>
             </div>

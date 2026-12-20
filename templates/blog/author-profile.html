@@ -2,7 +2,7 @@
 {% load blog_tags %}
 {% load website_tags %}
 
-{% block title %}{{ author_profile.display_name }} - Travelo{% endblock %}
+{% block title %}{{ seo_title }} - Travelo{% endblock %}
 {% block meta_description %}{{ seo_description|default:author_profile.bio|default:author_profile.display_name }}{% endblock %}
 
 {% block page_json_ld %}
