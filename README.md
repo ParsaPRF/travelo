@@ -4,7 +4,7 @@ Travelo is a travel blog built with Django 5.2. Readers can explore destinations
 follow writers and rate stories. Authors can draft posts, schedule publication
 and moderate comments from their dashboard.
 
-[Live site](https://theparsafatholahi.ir/) · [Travel blog](https://theparsafatholahi.ir/blog/) · [Deployment guide](DEPLOY.md)
+[Deployment guide](DEPLOY.md)
 
 **Template credit** — The front end is adapted from the
 [Travelo HTML template by Colorlib](https://colorlib.com/wp/template/travelo/).
@@ -76,7 +76,7 @@ review their own stories.
 
 ## Search and sharing
 
-- The [XML sitemap](https://theparsafatholahi.ir/sitemap.xml) includes core
+- The XML sitemap at `/sitemap.xml` includes core
   pages, public articles and their categories. Drafts, scheduled articles
   awaiting publication, private posts and members-only posts are excluded.
 - Canonical URLs omit tracking parameters. Paginated blog and author archives
@@ -85,9 +85,8 @@ review their own stories.
 - Article pages include `BlogPosting` and `BreadcrumbList` structured data.
   Author profiles use `ProfilePage` and `Person`. Open Graph and Twitter
   metadata provide link previews.
-- [RSS](https://theparsafatholahi.ir/blog/rss/feed/) and
-  [robots.txt](https://theparsafatholahi.ir/robots.txt) are available at
-  their public URLs. Set `GOOGLE_ANALYTICS_ID` to enable Google Analytics.
+- The RSS feed is available at `/blog/rss/feed/` and crawler directives at
+  `/robots.txt`. Set `GOOGLE_ANALYTICS_ID` to enable Google Analytics.
 
 ## Development and deployment
 
