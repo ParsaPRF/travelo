@@ -818,3 +818,10 @@ class HeroPhotoTests(TestCase):
         self.assertIn('hero/italy-900', html)
         self.assertIn('hero/italy.jpg', html)
         self.assertIn('fetchpriority="high"', html)
+
+
+class FaviconTests(TestCase):
+    def test_browser_icon_redirects_to_static_asset(self):
+        self.assertRedirects(self.client.get('/favicon.ico'),
+                             settings.STATIC_URL + 'img/favicon.ico',
+                             fetch_redirect_response=False)
