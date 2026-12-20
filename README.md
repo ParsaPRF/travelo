@@ -65,7 +65,7 @@ before committing and stage source files explicitly.
 | `/blog/` | Search titles and content, browse tags and explore categories. A parent category also includes stories in its child categories. |
 | `/blog/author/<username>/` | View a writer’s bio, public stories and follower counts. Signed-in readers can follow other authors. |
 | `/blog/following/` | Read a personalized feed. The homepage also shows the latest stories from followed writers. |
-| `/accounts/` | Sign up with an email verification code, sign in and request a password reset. |
+|  `/accounts/signup/`, `/accounts/login/` | Sign up with an email verification code, sign in and request a password reset. |
 | `/dashboard/` | Edit a profile, manage drafts, schedule posts, set visibility, moderate comments and reply to readers. |
 | `/contact/` | Send a message through a CAPTCHA-protected form. |
 
