@@ -5,8 +5,8 @@
 
 {% block content %}
 <p class="help-text">
-    We mailed a six digit code to <strong>{{ pending.email }}</strong>.
-    Enter it to finish creating your account. The code is valid for
+    Enter the six-digit code for <strong>{{ pending.email }}</strong>
+    to finish creating your account. The code is valid for
     {{ code_minutes }} minutes.
 </p>
 <form method="POST" action="{% url 'accounts:verify_email' %}">

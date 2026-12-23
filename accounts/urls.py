@@ -13,7 +13,7 @@ urlpatterns = [
     # follow / unfollow the person behind a public profile page
     path('follow/<str:username>/', views.follow_toggle, name='follow'),
 
-    # the account is only created when the code from the mail comes back
+    # Optional email verification
     path('signup/verify/', views.verify_email_view, name='verify_email'),
     path('signup/verify/resend/', views.resend_code_view, name='resend_code'),
 

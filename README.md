@@ -9,8 +9,6 @@ The design comes from [Colorlib’s Travelo template](https://colorlib.com/wp/te
 ## Run locally
 
 These commands use Git and Python 3.12. The development server uses SQLite.
-When you sign up locally, look for the verification code in the terminal
-where you started Django.
 
 ```bash
 git clone https://github.com/ParsaPRF/travelo.git
@@ -33,6 +31,20 @@ Open [the local homepage](http://127.0.0.1:8000/). To use
 [Django admin](http://127.0.0.1:8000/admin/), run
 `python manage.py createsuperuser` in another activated terminal. Choose a
 unique username. This step is optional for browsing the site.
+
+## Try the site
+
+[Sign up](http://127.0.0.1:8000/accounts/signup/) with a unique username and
+email. Travelo creates an active account and a profile, then signs you in.
+Open the [dashboard](http://127.0.0.1:8000/dashboard/) to edit your profile.
+After signing out you can use either your username or email to sign in.
+
+Registration works without a mail server. To require a six-digit signup code,
+set `ACCOUNT_EMAIL_VERIFICATION=True` in `.env` and restart Django. Test mail
+delivery first. The default development backend prints mail, including
+password reset links, in the terminal running Django.
+
+Visit [/missing/](http://127.0.0.1:8000/missing/) to see the custom 404 page.
 
 ## Local data and demo commands
 
@@ -60,7 +72,7 @@ before committing and stage source files explicitly.
 | `/blog/` | Search titles and content, browse tags and explore categories. A parent category also includes stories in its child categories. |
 | `/blog/author/<username>/` | View a writer’s bio, public stories and follower counts. Signed-in readers can follow other authors. |
 | `/blog/following/` | Read a personalized feed. The homepage also shows the latest stories from followed writers. |
-| `/accounts/signup/`, `/accounts/login/` | Sign up with an email verification code, sign in and request a password reset. |
+| `/accounts/signup/`, `/accounts/login/` | Sign up, sign in and request a password reset. |
 | `/dashboard/` | Edit a profile, manage drafts, schedule posts, set visibility, moderate comments and reply to readers. |
 | `/contact/` | Send a message through a CAPTCHA-protected form. |
 

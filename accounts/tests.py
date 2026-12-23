@@ -1,9 +1,10 @@
 import re
 from datetime import timedelta
+from unittest.mock import patch
 
 from django.contrib.auth.models import User
 from django.core import mail
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -27,7 +28,80 @@ def wrong_code(code):
     return f'{(int(code) + 1) % 1000000:06d}'
 
 
+@override_settings(ACCOUNT_EMAIL_VERIFICATION=False)
 class SignupTests(TestCase):
+    def test_signup_to_dashboard_without_mail(self):
+        signup = reverse('accounts:signup')
+        self.assertNotContains(self.client.get(signup), 'six-digit code')
+        with patch('accounts.views.send_signup_code') as send:
+            response = self.client.post(signup, {**SIGNUP_DATA, 'email': 'Newbie@Example.com'})
+            send.assert_not_called()
+        self.assertRedirects(response, reverse('website:index'))
+        user = User.objects.get(username='newbie')
+        self.assertTrue(user.is_active)
+        self.assertTrue(user.check_password(SIGNUP_DATA['password1']))
+        self.assertEqual(user.email, SIGNUP_DATA['email'])
+        self.assertEqual(user.profile.user_id, user.pk)
+        self.assertFalse(PendingSignup.objects.exists())
+        self.assertNotIn('pending_signup_id', self.client.session)
+        self.assertEqual(self.client.get(reverse('dashboard:overview')).status_code, 200)
+        for identifier in ('newbie', 'NEWBIE@example.com'):
+            self.client.post(reverse('accounts:logout'))
+            self.assertNotIn('_auth_user_id', self.client.session)
+            response = self.client.post(reverse('accounts:login'), {
+                'identifier': identifier, 'password': SIGNUP_DATA['password1'],
+            })
+            self.assertRedirects(response, reverse('website:index'))
+            self.assertEqual(int(self.client.session['_auth_user_id']), user.pk)
+
+    def test_password_spaces_survive_signup_and_login(self):
+        password = '  winter sunrise!  '
+        self.client.post(reverse('accounts:signup'), {
+            **SIGNUP_DATA, 'password1': password, 'password2': password,
+        })
+        self.client.logout()
+        response = self.client.post(reverse('accounts:login'), {
+            'identifier': 'newbie', 'password': password,
+        })
+        self.assertRedirects(response, reverse('website:index'))
+
+    def test_invalid_signup_does_not_open_a_session(self):
+        User.objects.create_user(username='other', email='newbie@example.com')
+        for change in ({'email': 'NEWBIE@example.com'}, {'username': 'other', 'email': 'a@b.co'},
+                       {'password2': 'different', 'email': 'a@b.co'}):
+            response = self.client.post(reverse('accounts:signup'), {**SIGNUP_DATA, **change})
+            self.assertTrue(response.context['form'].errors)
+            self.assertNotIn('_auth_user_id', self.client.session)
+        self.assertEqual(User.objects.count(), 1)
+
+    def test_old_pending_signup_requires_the_original_password(self):
+        with override_settings(ACCOUNT_EMAIL_VERIFICATION=True):
+            self.client.post(reverse('accounts:signup'), SIGNUP_DATA)
+        self.client.post(reverse('accounts:resend_code'))
+        self.assertEqual(len(mail.outbox), 1)
+        credentials = {'identifier': 'newbie', 'password': 'wrong'}
+        self.client.post(reverse('accounts:login'), credentials)
+        self.assertFalse(User.objects.exists())
+        credentials['password'] = SIGNUP_DATA['password1']
+        self.client.post(reverse('accounts:login'), credentials)
+        self.assertTrue(User.objects.get(username='newbie').is_active)
+        self.assertFalse(PendingSignup.objects.exists())
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(self.client.get(reverse('dashboard:overview')).status_code, 200)
+
+    def test_pending_signup_cannot_take_over_an_existing_account(self):
+        with override_settings(ACCOUNT_EMAIL_VERIFICATION=True):
+            self.client.post(reverse('accounts:signup'), SIGNUP_DATA)
+        User.objects.create_user('other', 'NEWBIE@example.com', is_active=False)
+        self.client.post(reverse('accounts:login'), {
+            'identifier': 'newbie', 'password': SIGNUP_DATA['password1'],
+        })
+        self.assertNotIn('_auth_user_id', self.client.session)
+        self.assertFalse(User.objects.get().is_active)
+
+
+@override_settings(ACCOUNT_EMAIL_VERIFICATION=True)
+class VerifiedSignupTests(TestCase):
     """The account must not exist until the code from the mail comes back."""
 
     def sign_up(self, **overrides):
@@ -41,6 +115,13 @@ class SignupTests(TestCase):
         PendingSignup.objects.update(
             created_at=timezone.now() - RESEND_COOLDOWN - timedelta(seconds=1)
         )
+
+    @patch('accounts.emails.send_mail', return_value=0)
+    def test_failed_delivery_does_not_claim_success_or_bypass_verification(self, send):
+        response = self.client.post(reverse('accounts:signup'), SIGNUP_DATA, follow=True)
+        self.assertContains(response, 'We could not send mail')
+        self.assertNotContains(response, 'enter the code we mailed')
+        self.assertFalse(User.objects.exists())
 
     def test_signup_only_stores_a_pending_signup(self):
         response = self.sign_up()
@@ -103,6 +184,12 @@ class SignupTests(TestCase):
 
         self.assertContains(response, 'expired')
         self.assertFalse(User.objects.exists())
+
+    def test_correct_code_on_last_attempt_works(self):
+        self.sign_up()
+        code = code_from_last_mail()
+        PendingSignup.objects.update(attempts=MAX_ATTEMPTS - 1)
+        self.assertRedirects(self.verify(code), reverse('website:index'))
 
     def test_five_wrong_codes_lock_the_row(self):
         self.sign_up()
@@ -348,6 +435,7 @@ class PasswordResetTests(TestCase):
         self.assertEqual(len(mail.outbox), 0)
 
 
+@override_settings(ACCOUNT_EMAIL_VERIFICATION=True)
 class PasswordWarningTests(TestCase):
     """A weak pick is advice, never a reason to turn the form down."""
 

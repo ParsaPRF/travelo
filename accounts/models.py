@@ -57,10 +57,10 @@ class PendingSignup(models.Model):
 
     def check_code(self, code):
         """True when `code` is the right one, counting the try either way."""
-        self.attempts += 1
-        self.save(update_fields=['attempts'])
         if self.is_expired or self.is_locked:
             return False
+        self.attempts += 1
+        self.save(update_fields=['attempts'])
         return check_password((code or '').strip(), self.code_hash)
 
     @property

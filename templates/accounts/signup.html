@@ -5,8 +5,11 @@
 
 {% block content %}
 <p class="help-text">
-    We mail a six digit code to this address. The account is created after you
-    enter it.
+    {% if verify_email %}
+        We'll email you a six-digit code to finish signing up.
+    {% else %}
+        You can sign in with your username or email address.
+    {% endif %}
 </p>
 <form method="POST" action="{% url 'accounts:signup' %}">
     {% csrf_token %}

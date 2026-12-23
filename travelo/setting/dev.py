@@ -11,8 +11,12 @@ ALLOWED_HOSTS = ['127.0.0.1', 'localhost', 'testserver']
 
 # django-debug-toolbar only belongs on a laptop
 INSTALLED_APPS = INSTALLED_APPS + ['debug_toolbar']
-MIDDLEWARE = ['debug_toolbar.middleware.DebugToolbarMiddleware'] + MIDDLEWARE
+MIDDLEWARE = [
+    'debug_toolbar.middleware.DebugToolbarMiddleware',
+    'website.middleware.development_404',
+] + MIDDLEWARE
 INTERNAL_IPS = ['127.0.0.1']
+DEBUG_TOOLBAR_CONFIG = {'SHOW_COLLAPSED': True}
 
 # cookies are sent over plain http locally
 SESSION_COOKIE_SECURE = False

@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+
+{% block title %}404 · Page not found | Travelo{% endblock %}
+{% block meta_description %}This page could not be found. Head home or browse the latest travel stories.{% endblock %}
+{% block robots %}noindex, follow{% endblock %}
+{% block json_ld %}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .lost-route {
+        background-size: cover;
+        background-position: center;
+        box-shadow: inset 0 0 0 100vmax rgba(4, 14, 39, .58);
+        min-height: 72vh;
+        padding: 90px 20px;
+        display: grid;
+        place-items: center;
+        text-align: center;
+        color: white;
+    }
+    .lost-route .error-number {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: .06em;
+        font: 600 clamp(96px, 16vw, 174px)/1 Rubik, sans-serif;
+    }
+    .lost-route h1 {
+        font: 400 clamp(38px, 6vw, 72px)/1.2 "Nothing You Could Do", cursive;
+        margin: 14px 0;
+        color: inherit;
+    }
+    .lost-route p {
+        color: inherit;
+        font-size: 17px;
+        margin: 0 auto 30px;
+        max-width: 32em;
+    }
+    .lost-route nav {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 20px 32px;
+    }
+    @media (max-width: 480px) {
+        .lost-route nav { flex-direction: column; }
+        .lost-route p { max-width: 20em; }
+    }
+    .lost-route .stories { color: white; font-weight: 500; }
+    .lost-route .stories:hover { text-decoration: underline; }
+    .lost-route a:focus-visible { outline: 3px solid white; outline-offset: 5px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="lost-route slider_bg_3" aria-labelledby="lost-title">
+    <div>
+        <div class="error-number" aria-hidden="true">
+            4<svg width=".74em" height=".74em" viewBox="0 0 120 120" fill="none">
+                <circle cx="60" cy="60" r="55" stroke="white" stroke-width="9"/>
+                <circle cx="60" cy="60" r="44" stroke="white" stroke-width="6" stroke-dasharray="2 9.519"/>
+                <path d="M60 22V10 M60 98v12 M22 60H10 M98 60h12" stroke="white" stroke-width="4"/>
+                <path d="M88 25 70 68 50 52Z" fill="#ff4a52"/>
+                <path d="M32 95 70 68 50 52Z" fill="white"/>
+                <circle cx="60" cy="60" r="5" fill="#040e27"/>
+            </svg>4
+        </div>
+        <h1 id="lost-title"><span class="visually-hidden">404 – </span>Off the map</h1>
+        <p>We couldn’t find this page. Where would you like to go next?</p>
+        <nav aria-label="Find another destination">
+            <a class="boxed-btn3" href="{% url 'website:index' %}">Back to home</a>
+            <a class="stories" href="{% url 'blog:index' %}">Travel stories &nbsp;→</a>
+        </nav>
+    </div>
+</section>
+{% endblock %}

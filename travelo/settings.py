@@ -221,6 +221,9 @@ CAPTCHA_FONT_SIZE = 32
 ROBOTS_USE_HOST = True
 ROBOTS_USE_SITEMAP = True
 
+# Require a signup code only when the operator opts in.
+ACCOUNT_EMAIL_VERIFICATION = env_bool('ACCOUNT_EMAIL_VERIFICATION', False)
+
 # Email: console in development (the reset link is printed in the terminal).
 # prod.py switches to SMTP when EMAIL_HOST / EMAIL_HOST_USER are set.
 EMAIL_BACKEND = os.environ.get(

@@ -849,3 +849,23 @@ class FaviconTests(TestCase):
         self.assertRedirects(self.client.get('/favicon.ico'),
                              settings.STATIC_URL + 'img/favicon.ico',
                              fetch_redirect_response=False)
+
+
+@override_settings(INTERNAL_IPS=[])
+class NotFoundPageTests(TestCase):
+    def test_missing_route_and_missing_post_use_the_site_template(self):
+        for debug in (True, False):
+            for url in ('/off-the-map/', '/blog/999999/'):
+                with self.subTest(debug=debug, url=url), override_settings(DEBUG=debug):
+                    response = self.client.get(url)
+                    self.assertEqual(response.status_code, 404)
+                    self.assertTemplateUsed(response, '404.html')
+                    self.assertTemplateUsed(response, 'base.html')
+                    self.assertContains(response, 'noindex, follow', status_code=404)
+                    for name in ('website:index', 'blog:index'):
+                        self.assertContains(response, f'href="{reverse(name)}"', status_code=404)
+                    self.assertNotContains(response, 'URLconf', status_code=404)
+
+    @override_settings(DEBUG=True)
+    def test_missing_slash_still_redirects(self):
+        self.assertRedirects(self.client.get('/accounts/signup'), '/accounts/signup/', status_code=301)

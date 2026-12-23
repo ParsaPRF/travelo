@@ -1,9 +1,9 @@
-import logging
-
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import authenticate, get_user_model, login, logout
 from django.contrib.auth.decorators import login_required
-from django.db import IntegrityError
+from django.db import IntegrityError, transaction
+from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
@@ -17,11 +17,12 @@ User = get_user_model()
 # Bind the verification code to the pending signup in this session.
 PENDING_SESSION_KEY = 'pending_signup_id'
 
-logger = logging.getLogger(__name__)
-
 
 def _pending_signup(request):
     """The pending signup of this browser, or None. Drops a dead id."""
+    if not settings.ACCOUNT_EMAIL_VERIFICATION:
+        request.session.pop(PENDING_SESSION_KEY, None)
+        return None
     pk = request.session.get(PENDING_SESSION_KEY)
     if not pk:
         return None
@@ -71,22 +72,18 @@ def login_view(request):
             login(request, user)
             return redirect('website:index')
 
-        # Pending signups have no User row yet. Resume verification after a password match.
+        # Someone may have started signing up before the mail policy changed.
         pending = (
             PendingSignup.objects.filter(email__iexact=identifier).first()
             or PendingSignup.objects.filter(username=identifier).first()
         )
         if pending is not None and pending.check_password(password):
+            if not settings.ACCOUNT_EMAIL_VERIFICATION:
+                return _finish_pending(request, pending)
             request.session[PENDING_SESSION_KEY] = pending.pk
             if pending.can_resend or pending.is_locked:
                 code = _new_code(pending)
                 _deliver(request, pending, code, resend=True)
-            else:
-                messages.success(
-                    request,
-                    f'A code was mailed to {pending.email} a moment ago, it is '
-                    'still valid.',
-                )
             return redirect('accounts:verify_email')
 
         form.add_error(None, 'Username/email or password is not correct.')
@@ -100,48 +97,79 @@ def logout_view(request):
     return redirect('website:index')
 
 
+def _start_verification(request, form):
+    email = form.cleaned_data['email']
+    PendingSignup.purge_stale()
+    pending = PendingSignup.objects.filter(email__iexact=email).first()
+    if pending is None:
+        pending = PendingSignup(email=email)
+    pending.username = form.cleaned_data['username']
+    pending.set_password(form.cleaned_data['password1'])
+    code = _new_code(pending)
+    if _deliver(request, pending, code):
+        messages.success(
+            request,
+            f'Your account is not created yet: enter the code we mailed '
+            f'to {email} to finish it.',
+        )
+    return redirect('accounts:verify_email')
+
+
+def _welcome(request, user):
+    request.session.pop(PENDING_SESSION_KEY, None)
+    login(request, user)
+    messages.success(request, 'Welcome! Your account is ready.')
+    return redirect('website:index')
+
+
+def _finish_pending(request, pending):
+    try:
+        with transaction.atomic():
+            if User.objects.filter(email__iexact=pending.email).exists():
+                raise IntegrityError('Email already in use')
+            user = pending.create_user()
+            pending.delete()
+    except IntegrityError:
+        request.session.pop(PENDING_SESSION_KEY, None)
+        messages.error(request, 'That username or email is already taken. Please sign up again.')
+        return redirect('accounts:signup')
+
+    return _welcome(request, user)
+
+
+@transaction.atomic
+def _create_account(form):
+    user = form.save()
+    PendingSignup.objects.filter(
+        Q(username=user.username) | Q(email__iexact=user.email)
+    ).delete()
+    return user
+
+
 def signup_view(request):
     if request.user.is_authenticated:
         return redirect('website:index')
 
-    if request.method == 'POST':
-        form = CustomUserCreationForm(request.POST)
-        if form.is_valid():
-            username = form.cleaned_data['username']
-            email = form.cleaned_data['email']
-            PendingSignup.purge_stale()
-
-            # Replace the previous code when the same address signs up again.
-            pending = PendingSignup.objects.filter(email__iexact=email).first()
-            if pending is None:
-                pending = PendingSignup(username=username, email=email)
+    form = CustomUserCreationForm(request.POST if request.method == 'POST' else None)
+    if form.is_valid():
+        username = form.cleaned_data['username']
+        email = form.cleaned_data['email']
+        try:
+            if settings.ACCOUNT_EMAIL_VERIFICATION:
+                response = _start_verification(request, form)
             else:
-                pending.username = username
-            pending.set_password(form.cleaned_data['password1'])
-
-            try:
-                code = _new_code(pending)
-            except IntegrityError:
-                form.add_error(
-                    'username', 'That username was taken a moment ago, pick another one.'
-                )
-                return render(request, 'accounts/signup.html', {'form': form})
-
-            if _deliver(request, pending, code):
-                messages.success(
-                    request,
-                    f'Your account is not created yet: enter the code we mailed '
-                    f'to {email} to finish it.',
-                )
-
+                response = _welcome(request, _create_account(form))
+        except IntegrityError:
+            form.add_error(None, 'That username or email is already taken. Please try another.')
+        else:
             for line in warnings_for(form.cleaned_data['password1'], username, email):
                 messages.warning(request, line)
+            return response
 
-            return redirect('accounts:verify_email')
-    else:
-        form = CustomUserCreationForm()
-
-    return render(request, 'accounts/signup.html', {'form': form})
+    return render(request, 'accounts/signup.html', {
+        'form': form,
+        'verify_email': settings.ACCOUNT_EMAIL_VERIFICATION,
+    })
 
 
 def verify_email_view(request):
@@ -157,26 +185,7 @@ def verify_email_view(request):
         form = EmailCodeForm(request.POST)
         if form.is_valid():
             if pending.check_code(form.cleaned_data['code']):
-                try:
-                    user = pending.create_user()
-                except IntegrityError:
-                    # Another signup may have claimed the username or email during verification.
-                    pending.delete()
-                    request.session.pop(PENDING_SESSION_KEY, None)
-                    messages.error(
-                        request,
-                        'That username or email was taken in the meantime. Sign up '
-                        'again with another one.',
-                    )
-                    return redirect('accounts:signup')
-
-                pending.delete()
-                request.session.pop(PENDING_SESSION_KEY, None)
-                login(request, user)
-                messages.success(
-                    request, 'Welcome! Your email is confirmed and the account is ready.'
-                )
-                return redirect('website:index')
+                return _finish_pending(request, pending)
 
             if pending.is_expired:
                 form.add_error('code', 'That code has expired, send a new one below.')

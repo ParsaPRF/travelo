@@ -28,14 +28,13 @@ def send_signup_code(pending, code):
     body = render_to_string('accounts/signup_code_email.txt', context)
 
     try:
-        send_mail(
+        return send_mail(
             subject,
             body,
             settings.DEFAULT_FROM_EMAIL,
             [pending.email],
             fail_silently=False,
-        )
+        ) == 1
     except Exception:
         logger.exception('could not mail the signup code to %s', pending.email)
         return False
-    return True
