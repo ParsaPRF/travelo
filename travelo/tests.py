@@ -50,6 +50,7 @@ class GmailApiBackendTests(SimpleTestCase):
                 return FakeResponse({'access_token': 'access-token'})
             return FakeResponse({'id': 'message-id'})
 
+        self.original_open = email_backend._open
         patcher = mock.patch.object(email_backend, '_open', fake_open)
         patcher.start()
         self.addCleanup(patcher.stop)
@@ -113,3 +114,21 @@ class GmailApiBackendTests(SimpleTestCase):
     def test_nothing_to_send_makes_no_request(self):
         self.assertEqual(email_backend.GmailApiBackend().send_messages([]), 0)
         self.assertEqual(self.requests, [])
+
+    def test_revoked_grant_has_actionable_error_without_provider_response(self):
+        import io
+        from urllib.error import HTTPError
+
+        error = HTTPError(email_backend.TOKEN_URL, 400, 'Bad Request', {},
+                          io.BytesIO(b'{"error":"invalid_grant","detail":"private"}'))
+        with mock.patch.object(email_backend, '_open', self.original_open), \
+                mock.patch('urllib.request.urlopen', side_effect=error):
+            with self.assertRaisesRegex(email_backend.GmailApiError, 'invalid_grant') as caught:
+                email_backend.access_token()
+        self.assertNotIn('private', str(caught.exception))
+
+    def test_silent_failure_during_token_refresh(self):
+        with mock.patch.object(email_backend, 'access_token',
+                               side_effect=email_backend.GmailApiError('invalid_grant')):
+            backend = email_backend.GmailApiBackend(fail_silently=True)
+            self.assertEqual(backend.send_messages([EmailMessage('Hi')]), 0)

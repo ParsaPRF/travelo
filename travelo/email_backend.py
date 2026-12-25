@@ -49,8 +49,15 @@ def _open(request):
     try:
         return urllib.request.urlopen(request, timeout=settings.EMAIL_TIMEOUT)
     except urllib.error.HTTPError as error:
-        detail = error.read().decode('utf-8', 'replace')[:400]
-        raise GmailApiError(f'{error.code} from the mail API: {detail}') from error
+        try:
+            reason = json.loads(error.read()).get('error')
+        except (ValueError, AttributeError):
+            reason = None
+        if reason == 'invalid_grant':
+            raise GmailApiError(
+                'Gmail invalid_grant: renew consent with deploy/gmail_oauth.py --renew'
+            ) from error
+        raise GmailApiError(f'Mail API returned HTTP {error.code}') from error
     except urllib.error.URLError as error:
         raise GmailApiError(f'the mail API is unreachable: {error.reason}') from error
 
@@ -63,7 +70,12 @@ class GmailApiBackend(BaseEmailBackend):
             return 0
 
         sender = getattr(settings, 'GMAIL_SENDER', '') or None
-        token = access_token()
+        try:
+            token = access_token()
+        except GmailApiError:
+            if self.fail_silently:
+                return 0
+            raise
         sent = 0
 
         for message in email_messages:

@@ -117,11 +117,37 @@ after it, the service is `enabled`.
 
 ## 9. Mail
 
-The site sends two mails: the password reset link and the six digit code that
-finishes a signup, so a working mail path is not optional. This VPS has the
-outgoing SMTP ports blocked (587 and 465 time out), so
-the SMTP backend is not an option here and mail goes through the Gmail API over
-https instead, see `travelo/email_backend.py`.
+Password resets and guest comment confirmations use email. Signup only
+requires an email confirmation when ACCOUNT_EMAIL_VERIFICATION is enabled.
+This deployment uses the Gmail API over HTTPS because outbound SMTP is blocked.
+
+### Renew an expired grant
+
+If the mail backend reports `invalid_grant`, check Google Auth Platform →
+Audience. For an external app in Testing, Gmail refresh tokens usually expire
+after seven days. Move the app to production if appropriate, follow Google's
+verification requirements, then authorize again. Grants can still be revoked.
+
+From the operator's computer, use a private SSH tunnel to the server.
+
+```bash
+ssh -o ExitOnForwardFailure=yes -L 127.0.0.1:8765:127.0.0.1:8765 root@YOUR_SERVER
+```
+
+In that SSH session, run the following as the owner of the existing .env.
+
+```bash
+cd /home/parsa/travelo
+sudo -u parsa .venv/bin/python deploy/gmail_oauth.py --renew
+```
+
+Open the generated URL on the computer running the tunnel. Sign in as the
+configured sender and approve only Gmail send access. The callback checks
+state and uses PKCE. Renewal replaces the refresh token in the private .env
+without displaying it. Restart Travelo only after successful renewal. Test a
+reset with an active account and check the inbox and spam folder.
+
+### First setup
 
 Get the credentials once, on your own machine, because the flow needs a browser:
 
@@ -155,9 +181,6 @@ su -s /bin/bash parsa -c "cd /home/parsa/travelo && \
   from `users/me/messages` is expected and says nothing about delivery.
 - `deploy/set-mail.sh` only makes sense on hosts where SMTP works; it is not
   used here.
-- A test user on the consent screen makes the refresh token expire after 7 days.
-  Publishing the app (status *In production*, no verification needed for the
-  single `gmail.send` scope) keeps it valid.
 
 ## 10. Hardening
 
